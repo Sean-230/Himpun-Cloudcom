@@ -90,13 +90,13 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 
 ---
 
-## Part 3: Dzacky — Division Requests, Proker List & Proker Detail (20 remaining pts)
+## Part 3: Dzacky — Division Requests, Proker List & Proker Detail (17 remaining pts)
 
 **Drafted on `origin/dzaky` (`e847c4d`):**
 - [x] `division_requests` migration (`2026_12_01_300000`), `DivisionRequest` model, `DivisionRequestPolicy`, `StoreDivisionRequest`, `UpdateDivisionRequestStatusRequest`
 
 **Remaining features:**
-- [ ] **3.1 Division Requests Backend (3 pts):** Wire `DivisionRequestController` + `routes/request.php` to DB; enforce sender coordinates `from_division`, receiver-only answers, valid status transitions (`Menunggu → Diproses/Ditolak`, `Diproses → Selesai`), validated divisions, DB IDs; expose `DivisionRequest::pendingCountFor(array $me): int`.
+- [x] **3.1 Division Requests Backend (3 pts):** Wire `DivisionRequestController` + `routes/request.php` to DB; enforce sender coordinates `from_division`, receiver-only answers, valid status transitions (`Menunggu → Diproses/Ditolak`, `Diproses → Selesai`), validated divisions, DB IDs; expose `DivisionRequest::pendingCountFor(array $me): int`.
 - [ ] **3.2 Division Requests UI & XSS Fixes (2 pts):** Replace `'{{ old(...) }}'` and raw Blade interpolation inside Alpine attributes (`request/index.blade.php:L32-34,L84`) with `@js(...)`; remove unused `$aktifProkers`; keyboard-friendly tabs.
 - [ ] **3.3 Division Requests Tests & `RequestSeeder` (2 pts):** Feature tests covering every rule (sender/receiver/status/403s) + `RequestSeeder`.
 - [ ] **3.4 Live Proker List & `ProkerAccess` (5 pts):** Move `canSee`, `listFor`, `roleLabel`, `divisionsCoordinated` onto Eloquent in `App\Support\ProkerAccess`; add `ProkerAccess::summaryForUser(User $user)` (returns active/past prokers, divisions & roles for BB's Dosen Pembina Tab 2 student detail); move `proker/index.blade.php` off `DummyData` using `ProkerStatus` enum (after Sean's 2.1).

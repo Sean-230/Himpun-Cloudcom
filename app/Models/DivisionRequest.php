@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Auth;
 
 class DivisionRequest extends Model
 {
@@ -51,19 +52,33 @@ class DivisionRequest extends Model
         return $this->belongsTo(User::class, 'to_user_id');
     }
 
-    #public function proker(): BelongsTo
-    #{
-    #    return $this->belongsTo(\App\Models\Proker::class, 'proker_id');
-    #}
+    public function proker(): BelongsTo
+    {
+        return $this->belongsTo(Proker::class, 'proker_id');
+    }
 
-    #public function fromDivision(): BelongsTo
-    #{
-    #    return $this->belongsTo(\App\Models\ProkerDivision::class, 'from_proker_division_id');}
+    public function fromDivision(): BelongsTo
+    {
+        return $this->belongsTo(ProkerDivision::class, 'from_proker_division_id');
+    }
 
-    #public function toDivision(): BelongsTo
-    #{
-    #    return $this->belongsTo(\App\Models\ProkerDivision::class, 'to_proker_division_id');
-    #}
+    public function toDivision(): BelongsTo
+    {
+        return $this->belongsTo(ProkerDivision::class, 'to_proker_division_id');
+    }
+
+    public static function pendingCountFor(array $me): int
+    {
+        if (! Auth::check()) {
+            return 0;
+        }
+
+        $user = Auth::user();
+
+        return self::where('to_user_id', $user->id)
+            ->where('status', self::STATUS_MENUNGGU)
+            ->count();
+    }
 
     public function canTransitionTo(string $nextStatus): bool
     {
