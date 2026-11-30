@@ -8,10 +8,7 @@
 </head>
 @php
     // Pending requests: everything for the HOD, only the ones addressed to you for a koordinator.
-    $pendingReqCount = collect(session('division_requests', \App\Support\DummyData::divisionRequests()))
-        ->where('status', 'Menunggu')
-        ->when($me['role'] === 'koor', fn ($c) => $c->where('ke_koor', $me['name']))
-        ->count();
+    $pendingReqCount = \App\Models\DivisionRequest::pendingCountFor($me);
 
     // [label, icon, href, count, roles allowed to see it]
     $nav = collect([

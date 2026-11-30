@@ -212,13 +212,13 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
   - [ ] **AI Integration (3 pts):** Build and integrate Himpun's AI feature(s) (scope & provider to be finalized)
   - [ ] **Docs & Final Cleanup (1 pt):** `docs/DEPLOY.md`, keep `README.md` current, delete `welcome.blade.php`, and closing PR deleting `DummyData.php`
 
-### 3. Dzacky — Division Requests, Proker List & Proker Detail *(17 pts remaining)*
+### 3. Dzacky — Division Requests, Proker List & Proker Detail *(13 pts remaining)*
 - **Drafted on `dzaky` branch:**
   - [x] `division_requests` migration, `DivisionRequest` model, policy & Form Requests
 - **Remaining features:**
   - [x] **Division Requests Backend (3 pts):** Wire controller & routes to DB, enforce sender/receiver rules & valid status order, add `DivisionRequest::pendingCountFor()`
-  - [ ] **Division Requests UI Fixes (2 pts):** Fix XSS by replacing `'{{ old(...) }}'` with `@js(...)` in `request/index.blade.php`, drop unused variables, keyboard-friendly tabs
-  - [ ] **Division Requests Tests & Seeder (2 pts):** Feature tests for every rule + `RequestSeeder`
+  - [x] **Division Requests UI Fixes (2 pts):** Fix XSS by replacing `'{{ old(...) }}'` with `@js(...)` in `request/index.blade.php`, drop unused variables, keyboard-friendly tabs
+  - [x] **Division Requests Tests & Seeder (2 pts):** Feature tests for every rule + `RequestSeeder`
   - [ ] **Live Proker List & `ProkerAccess` (5 pts):** Move proker visibility logic to DB (`App\Support\ProkerAccess`), add `ProkerAccess::summaryForUser(User $user)` (for Dosen Pembina's Tab 2 student detail), and wire `/proker` using `ProkerStatus` enum
   - [ ] **Live Proker Detail (5 pts):** Move `/proker/{id}` off `DummyData` and save ticked/added/removed jobdescs & weekly meetings (HOD only, 403 for others)
   - [ ] **Proker List & Detail Tests (3 pts):** PHP feature tests for `/proker`, `/proker/{id}`, `summaryForUser()` & write guards + keep `proker-detail.test.mjs` green
@@ -257,7 +257,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟡 Prototype: rules only in JavaScript, nothing saved | Sean |
 | **Jobdesc targets & weekly meetings** | 🟡 Tables & models built on `Sean`; screens still on dummy data | Sean (tables), Dzacky (screens) |
 | **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟡 Prototype on dummy data | Dzacky |
-| **Division requests** (koordinator to koordinator) | 🟢 Backend migrated & wired; UI pending XSS/tab updates | Dzacky |
+| **Division requests** (koordinator to koordinator) | 🟢 Backend migrated & wired; UI updated with @js and keyboard tabs | Dzacky |
 | **AI integration** | ⚪ Planned | Sean |
 | **Oprec, Pulse, Approvals, Budget, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 

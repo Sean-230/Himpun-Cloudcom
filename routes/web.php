@@ -14,15 +14,36 @@ use Illuminate\Support\Facades\Auth;
 Route::redirect('/', '/dashboard');
 
 // Demo identity switcher (stands in for login): pick a role, then who you are in it.
+Route::post('/role-switch', function (Request $request) {
+    $role = $request->validate(['role' => ['required', Rule::in(array_keys(DummyData::ROLES))]])['role'];
+    $person = $request->validate(['person' => ['required', Rule::in(DummyData::peopleFor($role))]])['person'];
+
+    session(['demo_role' => $role, 'demo_user' => $person]);
+
+    // Sync Auth user with the selected person for database consistency
+    $user = \App\Models\User::where('name', $person)->first();
+    if ($user) {
+        Auth::login($user);
+    }
+
+    // The page being viewed may be off limits to the new role, so land on its own home.
+    return redirect()->route(Access::home(Access::me()));
+})->name('role.switch');
+
+// Fix: Add explicit route to handle the legacy /peran URL which was used in some templates
 Route::post('/peran', function (Request $request) {
     $role = $request->validate(['role' => ['required', Rule::in(array_keys(DummyData::ROLES))]])['role'];
     $person = $request->validate(['person' => ['required', Rule::in(DummyData::peopleFor($role))]])['person'];
 
     session(['demo_role' => $role, 'demo_user' => $person]);
 
-    // The page being viewed may be off limits to the new role, so land on its own home.
+    $user = \App\Models\User::where('name', $person)->first();
+    if ($user) {
+        Auth::login($user);
+    }
+
     return redirect()->route(Access::home(Access::me()));
-})->name('role.switch');
+})->name('peran');
 
 // HOD sees the full summary, a PJ a short one, koordinator and anggota go straight to their prokers.
 Route::get('/dashboard', function () {
