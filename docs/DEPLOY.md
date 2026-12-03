@@ -6,7 +6,7 @@ Production runs on a CloudPanel server. The database is Supabase PostgreSQL, sch
 
 ## 1. How deployment works
 
-- `.github/workflows/deploy.yaml` runs on every push to `main`.
+- `.github/workflows/deploy.yaml` runs on every push to `main`, and on pull requests to `main` (tests only, no deploy).
 - Job 1 (`laravel-tests`) runs the PHP tests on PostgreSQL 16, the JS tests, and Pint on changed PHP files.
 - Job 2 (`deploy`) only runs if job 1 passes. It:
   1. Builds `vendor/` with `composer install --no-dev` and `public/build/` with `npm run build` on the GitHub runner.
@@ -83,7 +83,7 @@ LOG_LEVEL=error
 
 # Optional: AI proker summary (hidden while the key is empty)
 GEMINI_API_KEY=<your Gemini API key>
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Notes on these keys:
@@ -162,11 +162,11 @@ php artisan db:seed --class=RequestSeeder --force
 
 ### WARNING: default passwords
 
-`OrganisationSeeder` sets the password of every seeded member to `password`. It sets this on every run, because it uses `updateOrCreate`. Running it again resets everyone's password to `password`.
+`OrganisationSeeder` gives every newly created member the password `password`. Running it again leaves existing passwords, resets and removed students alone.
 
 Before the site is public:
 
-- Do not run `OrganisationSeeder` on a public site unless you change the passwords right after.
+- After a first run on a public site, change the new passwords right away.
 - Reset or change every seeded account's password, or delete the seeded accounts.
 - Do not share the `password` login with users.
 

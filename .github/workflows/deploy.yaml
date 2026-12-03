@@ -3,6 +3,8 @@ name: Laravel 13 CI/CD Deployment
 on:
   push:
     branches: ["main"]
+  pull_request:
+    branches: ["main"] # tests only; see the deploy job
 
 permissions:
   contents: read
@@ -88,7 +90,7 @@ jobs:
 
     - name: Pint (changed PHP files only)
       env:
-        BEFORE: ${{ github.event.before }}
+        BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
         SHA: ${{ github.sha }}
       run: |
         # Skip on first push / new branch (no usable base commit).
@@ -108,6 +110,7 @@ jobs:
   deploy:
     name: Deploy to Live Hosting
     needs: laravel-tests # Ensures deployment only happens if tests pass successfully
+    if: github.event_name == 'push' # never deploy from a pull request
     runs-on: ubuntu-latest
 
     steps:

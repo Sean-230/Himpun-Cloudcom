@@ -91,14 +91,18 @@ class OrganisationSeeder extends Seeder
 
                 $emailSlug = Str::slug($member['name'], '.');
 
-                $user = User::updateOrCreate(
-                    ['nim' => $member['nim']],
-                    [
-                        'name' => $member['name'],
-                        'email' => "{$emailSlug}@student.ciputra.ac.id",
-                        'password' => $defaultPassword,
-                    ]
-                );
+                $user = User::withTrashed()->firstOrNew(['nim' => $member['nim']]);
+                if ($user->trashed()) {
+                    continue; // removed by the Dosen Pembina: leave them removed
+                }
+                // Only a new account gets the default password; a rerun must not undo a change or a reset.
+                if (! $user->exists) {
+                    $user->password = $defaultPassword;
+                }
+                $user->fill([
+                    'name' => $member['name'],
+                    'email' => "{$emailSlug}@student.ciputra.ac.id",
+                ])->save();
 
                 Membership::updateOrCreate(
                     [

@@ -66,7 +66,7 @@ class ProkerSummaryTest extends TestCase
             $body = $request['contents'][0]['parts'][0]['text'];
 
             return $request->hasHeader('x-goog-api-key', 'test-key')
-                && str_ends_with($request->url(), '/models/gemini-3.8-flash:generateContent')
+                && str_ends_with($request->url(), '/models/gemini-3.5-flash-lite:generateContent')
                 && str_contains($body, 'Techfest UC 2026')
                 && ! str_contains($body, $member->name)
                 && ! str_contains($body, $member->email);
