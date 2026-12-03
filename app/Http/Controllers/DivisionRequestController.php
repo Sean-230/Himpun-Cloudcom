@@ -9,7 +9,6 @@ use App\Models\DivisionRequest;
 use App\Models\ProkerAssignment;
 use App\Models\User;
 use App\Support\Access;
-use App\Support\DummyData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -30,9 +29,6 @@ class DivisionRequestController extends Controller
 
         // Data divisions for filters & form
         $divisions = Division::all();
-        if ($divisions->isEmpty()) {
-            $divisions = collect(DummyData::divisionDefs())->map(fn ($d) => (object) ['id' => $d['name'], 'name' => $d['name']]);
-        }
 
         if (! $user) {
             return view('request.index', [

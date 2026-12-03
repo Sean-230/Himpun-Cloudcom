@@ -4,37 +4,16 @@ use App\Models\Division;
 use App\Models\Jobdesc;
 use App\Models\Membership;
 use App\Models\Organisation;
-use App\Models\Term;
 use App\Models\User;
 use App\Support\Access;
-use App\Support\DummyData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 Route::redirect('/', '/dashboard');
-
-// Demo identity switcher (stands in for login in local/testing): pick a role, then who you are in it.
-if (app()->environment(['local', 'testing'])) {
-    Route::post('/peran', function (Request $request) {
-        $role = (string) $request->input('role');
-        $person = (string) $request->input('person');
-
-        if (! isset(DummyData::ROLES[$role])) {
-            return back()->withErrors(['role' => 'Peran tidak dikenal.']);
-        }
-
-        if (! in_array($person, DummyData::peopleFor($role), true)) {
-            return back()->withErrors(['person' => 'Pengguna tidak cocok dengan peran tersebut.']);
-        }
-
-        $request->session()->put(['demo_role' => $role, 'demo_user' => $person]);
-
-        return redirect()->route(Access::home(['role' => $role, 'name' => $person]));
-    })->name('role.switch');
-}
 
 // --- AUTHENTICATION ---
 Route::get('/login', fn () => view('auth.login'))->middleware('guest')->name('login');
@@ -112,20 +91,29 @@ Route::post('/logout', function (Request $request) {
 })->middleware('auth')->name('logout');
 
 // --- ADMIN CONSOLE & ORGANISATION MASTER DATA ---
-Route::middleware(['auth', 'role:hod'])->group(function () {
+// Master data is scoped to one organisation and its active term: the logged-in user's, else the first organisation's.
+$masterScope = function (): array {
+    $membership = Auth::user()?->activeMembership();
+    $organisation = $membership ? $membership->organisation : Organisation::first();
+    $term = $membership ? $membership->term : $organisation?->activeTerm;
+
+    return ['organisation' => $organisation, 'term' => $term];
+};
+
+Route::middleware(['auth', 'role:hod'])->group(function () use ($masterScope) {
     Route::prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', fn () => view('admin.adminDasboard'))->name('dashboard');
+        Route::get('/', fn () => redirect()->route('dashboard'))->name('dashboard');
     });
 
-    Route::get('/anggota', function (Request $request) {
+    Route::get('/anggota', function (Request $request) use ($masterScope) {
+        ['term' => $term] = $masterScope();
         $search = trim((string) $request->query('q', ''));
         $divisionFilter = (string) $request->query('division', '');
 
-        $term = Term::where('is_active', true)->first();
-        $divisions = Division::orderBy('name')->get();
+        $divisions = $term ? Division::where('term_id', $term->id)->orderBy('name')->get() : collect();
 
         $memberships = Membership::with(['user', 'division', 'jobdesc'])
-            ->when($term, fn ($q) => $q->where('term_id', $term->id))
+            ->when($term, fn ($q) => $q->where('term_id', $term->id), fn ($q) => $q->whereRaw('1 = 0'))
             ->when($search !== '', fn ($q) => $q->whereHas('user', fn ($u) => $u
                 ->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($search).'%'])
                 ->orWhereRaw('LOWER(nim) LIKE ?', ['%'.mb_strtolower($search).'%'])))
@@ -138,32 +126,44 @@ Route::middleware(['auth', 'role:hod'])->group(function () {
         return view('members.MemberView', compact('memberships', 'divisions', 'term', 'search', 'divisionFilter'));
     })->name('members.index');
 
-    Route::get('/divisi', function () {
-        $organisation = Organisation::first();
-        $divisions = Division::with('jobdescs')->withCount('memberships')->orderBy('name')->get();
-        $hodJobdescs = Jobdesc::whereNull('division_id')->get();
+    Route::get('/divisi', function () use ($masterScope) {
+        ['organisation' => $organisation, 'term' => $term] = $masterScope();
+
+        $divisions = $term
+            ? Division::with('jobdescs')->withCount('memberships')->where('term_id', $term->id)->orderBy('name')->get()
+            : collect();
+        $hodJobdescs = $term ? Jobdesc::whereNull('division_id')->where('term_id', $term->id)->get() : collect();
 
         return view('divisions.DivisionsView', compact('organisation', 'divisions', 'hodJobdescs'));
     })->name('divisions.index');
 
-    Route::post('/divisi', function (Request $request) {
-        $org = Organisation::firstOrFail();
+    Route::post('/divisi', function (Request $request) use ($masterScope) {
+        ['term' => $term] = $masterScope();
+        if (! $term) {
+            throw ValidationException::withMessages(['name' => 'Belum ada periode aktif.']);
+        }
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('divisions', 'name')->where('organisation_id', $org->id)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('divisions', 'name')
+                ->where('organisation_id', $term->organisation_id)->where('term_id', $term->id)],
         ]);
 
         Division::create([
-            'organisation_id' => $org->id,
-            'term_id' => Term::where('organisation_id', $org->id)->where('is_active', true)->value('id'),
+            'organisation_id' => $term->organisation_id,
+            'term_id' => $term->id,
             'name' => $validated['name'],
         ]);
 
         return back()->with('success', 'Divisi berhasil ditambahkan.');
     })->name('divisions.store');
 
-    Route::patch('/divisi/{division}', function (Request $request, Division $division) {
+    Route::patch('/divisi/{division}', function (Request $request, Division $division) use ($masterScope) {
+        ['term' => $term] = $masterScope();
+        abort_unless($term && (int) $division->term_id === (int) $term->id, 404);
+
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('divisions', 'name')->where('organisation_id', $division->organisation_id)->ignore($division->id)],
+            'name' => ['required', 'string', 'max:100', Rule::unique('divisions', 'name')
+                ->where('organisation_id', $term->organisation_id)->where('term_id', $term->id)->ignore($division->id)],
         ]);
 
         $division->update($validated);
@@ -171,19 +171,23 @@ Route::middleware(['auth', 'role:hod'])->group(function () {
         return back()->with('success', 'Divisi berhasil diperbarui.');
     })->name('divisions.update');
 
-    Route::post('/jobdesc', function (Request $request) {
-        $org = Organisation::firstOrFail();
+    Route::post('/jobdesc', function (Request $request) use ($masterScope) {
+        ['term' => $term] = $masterScope();
+        if (! $term) {
+            throw ValidationException::withMessages(['title' => 'Belum ada periode aktif.']);
+        }
+
         $validated = $request->validate([
-            'division_id' => ['nullable', 'exists:divisions,id'],
+            'division_id' => ['nullable', Rule::exists('divisions', 'id')->where('term_id', $term->id)],
             'title' => ['required', 'string', 'max:100'],
             'level' => ['required', Rule::in(['dosen', 'hod', 'koordinator', 'staff'])],
             'description' => ['nullable', 'string', 'max:500'],
         ]);
 
         Jobdesc::create([
-            'organisation_id' => $org->id,
-            'term_id' => Term::where('organisation_id', $org->id)->where('is_active', true)->value('id'),
-            'division_id' => $validated['division_id'] ?: null,
+            'organisation_id' => $term->organisation_id,
+            'term_id' => $term->id,
+            'division_id' => $validated['division_id'] ?? null,
             'title' => $validated['title'],
             'level' => $validated['level'],
             'description' => $validated['description'] ?? null,
@@ -192,7 +196,10 @@ Route::middleware(['auth', 'role:hod'])->group(function () {
         return back()->with('success', 'Jobdesc berhasil ditambahkan.');
     })->name('jobdescs.store');
 
-    Route::patch('/jobdesc/{jobdesc}', function (Request $request, Jobdesc $jobdesc) {
+    Route::patch('/jobdesc/{jobdesc}', function (Request $request, Jobdesc $jobdesc) use ($masterScope) {
+        ['term' => $term] = $masterScope();
+        abort_unless($term && (int) $jobdesc->term_id === (int) $term->id, 404);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:100'],
             'level' => ['required', Rule::in(['dosen', 'hod', 'koordinator', 'staff'])],

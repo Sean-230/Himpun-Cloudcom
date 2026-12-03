@@ -7,13 +7,12 @@ use Illuminate\Support\Facades\Route;
 require __DIR__.'/auth.php';
 require __DIR__.'/dosen.php';
 
-// HOD sees the full summary, a PJ a short one, koordinator and anggota go straight to their prokers.
+// HOD sees the full summary; koordinator and anggota go straight to their prokers.
 Route::get('/dashboard', function () {
     $me = Access::me();
 
     return match ($me['role']) {
         'hod' => app(DashboardController::class)->hod(),
-        'pj' => view('dashboard-pj', ['prokers' => Access::listFor($me)]),
         'dosen' => redirect()->route('dosen.index'),
         default => redirect()->route('proker.index'),
     };

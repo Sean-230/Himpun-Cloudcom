@@ -31,7 +31,7 @@ class SecurityHeaders
      *
      * - script-src 'unsafe-eval': the standard Alpine build evaluates x-data / x-text / @click expressions with new Function.
      * - script-src-attr 'unsafe-inline': onclick/onchange/onsubmit attributes in request/index, members/MemberView, dosen/index.
-     * - style-src-attr 'unsafe-inline': style="" attributes in dashboard, dashboard-pj, proker/show, proker/create and
+     * - style-src-attr 'unsafe-inline': style="" attributes in dashboard, proker/show, proker/create and
      *   components/avatar, plus Alpine :style strings (which are written as attributes).
      *
      * No CDN, no remote fonts (bunny fonts are self-hosted in the Vite build) and no remote images are used.

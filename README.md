@@ -11,7 +11,7 @@
 It bridges the gap between chaotic spreadsheets and rigid corporate ERPs by modeling how student-led committees actually operate: faculty advisory guidance, executive leadership (HOD), standing operational divisions, dynamic work programs (Proker), event-specific oversight (Penanggung Jawab & Ketupel), open recruitment drives, and talent incubation pipelines.
 
 > [!NOTE]
-> **Status:** a clickable prototype. The screens (dashboards, proker list and detail, create form, division requests, role-based views) run on built-in dummy data (`app/Support/DummyData.php`). There is no real login and nothing is saved yet. Making it real is the current work, split between three people (see the Team & Work Split section below).
+> **Status:** a working Laravel app with real login, database persistence and role-based screens (HOD, Koordinator, Anggota, Dosen Pembina). Open items: CI/CD hardening and a first live check of the AI summary (see Feature Status below).
 
 ---
 
@@ -183,22 +183,22 @@ flowchart RL
 
 Himpun is built by three people. After BB's first milestone merged (`7ed1137`), the **remaining work** was rebalanced to **18 points each** so everyone works in parallel with zero file conflicts. Full contracts, migration ranges, and the file-ownership map are in [`docs/pembagian-tugas.md`](docs/pembagian-tugas.md).
 
-### 1. BB — Access, Dosen Pembina Dashboard, `/register` & Dashboards *(14 pts remaining)*
+### 1. BB — Access, Dosen Pembina Dashboard, `/register` & Dashboards *(0 pts remaining)*
 - **Already merged on `main`:**
   - [x] Organisation, Term, Division, Membership & Jobdesc models + `OrganisationSeeder` (42 members)
   - [x] Login & Logout (`/login`, `/logout`)
   - [x] Members Directory (`/anggota`) and Divisions & Jobdesc CRUD (`/divisi`, `/jobdesc`)
   - [x] Admin Console moved into `layouts.app` with `role:hod`
 - **Remaining features:**
-  - [ ] **Auth, `/register` Activation & Roles (4 pts):** Protect routes with `auth`, build `/register` (`Nama`, `NIM`, `Email`, `Password`, `Confirm Password`) to claim pre-registered accounts, separate `role = 'dosen'` (via `organisations.advisor_user_id`), resolve per-proker roles (`pj`, `koor`, `ketupel`) from `proker_assignments`
-  - [ ] **Account Menu, Local Switcher & Security (3 pts):** Sign In / Sign Out in header, 404 on `/peran` outside `local`, `throttle:5,1` on `/login`, `SESSION_SECURE_COOKIE`, HSTS/CSP headers, Postgres case-insensitive `/anggota` search, org-scoped edits, delete `adminView.blade.php`
-  - [ ] **Auth & Master-Data Tests (3 pts):** `ActsAsRole` helper, fix the 17 failing PHPUnit tests on `main`, add tests for `/login`, `/register`, `/anggota`, `/divisi`, `/jobdesc`, and Dosen Pembina guards
+  - [x] **Auth, `/register` Activation & Roles (4 pts):** Protect routes with `auth`, build `/register` (`Nama`, `NIM`, `Email`, `Password`, `Confirm Password`) to claim pre-registered accounts, separate `role = 'dosen'` (via `organisations.advisor_user_id`), resolve per-proker roles (`pj`, `koor`, `ketupel`) from `proker_assignments`
+  - [x] **Account Menu, Local Switcher & Security (3 pts):** Sign In / Sign Out in header, 404 on `/peran` outside `local`, `throttle:5,1` on `/login`, `SESSION_SECURE_COOKIE`, HSTS/CSP headers, Postgres case-insensitive `/anggota` search, org-scoped edits, delete `adminView.blade.php`
+  - [x] **Auth & Master-Data Tests (3 pts):** `ActsAsRole` helper, fix the 17 failing PHPUnit tests on `main`, add tests for `/login`, `/register`, `/anggota`, `/divisi`, `/jobdesc`, and Dosen Pembina guards
   - [x] **Dosen Pembina 2-Tab Dashboard (6 pts):**
     - *Tab 1 (Periode):* List/create periods (`25/26`, `26/27`, `27/28`), flexible default 6 HOD slots + custom divisions per period, add/remove students (new pre-register or carry-over from past term)
     - *Tab 2 (Daftar Mahasiswa):* Master directory across periods with student detail summary (jobdescs + active/past prokers via `ProkerAccess::summaryForUser()`), **Reset Password** (clears `password` & `activated_at` so student re-registers), and **Smart Delete** (hard delete if no proker history; soft delete if has history)
-  - [ ] **Live HOD & PJ Dashboards (4 pts):** Move `/dashboard` off `DummyData`, fix empty-DB divide-by-zero & past Hari-H labels, fold/retire duplicate static `/admin`, add dashboard tests
+  - [x] **Live HOD & PJ Dashboards (4 pts):** Move `/dashboard` off `DummyData`, fix empty-DB divide-by-zero & past Hari-H labels, fold/retire duplicate static `/admin`, add dashboard tests
 
-### 2. Sean — Database Overhaul, Proker Creation, Supabase, AI & Delivery *(7 pts remaining)*
+### 2. Sean — Database Overhaul, Proker Creation, Supabase, AI & Delivery *(3 pts remaining)*
 - **Done on `Sean` branch (verified live on Supabase `himpun` schema):**
   - [x] **Proker & Dosen Pembina Database Overhaul (6 pts):**
     - Migrations `2026_12_01_200000`–`200200` (`proker_division_jobdescs`, `proker_meetings`, `prokers.location`, `UNIQUE(proker_id, membership_id)`, `UNIQUE(proker_id, name)`, `users.password` nullable + `activated_at` + `deleted_at`, `organisations.advisor_user_id`, term-scoped `divisions.term_id` & `jobdescs.term_id`, Postgres FK indexes)
@@ -209,8 +209,8 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 - **Remaining features:**
   - [x] **`ProkerSeeder` (1 pt):** Seeds the 7 baseline prokers (with divisions, assignments, jobdescs, meetings); tested on SQLite, not yet run on Supabase
   - [ ] **CI/CD Overhaul for Supabase/Postgres (3 pts):** Fix `deploy.yaml` (`postgres:16`, `pgsql` ext, `npm ci`, JS tests + Pint, `contents: read`, SSH key, zero-downtime swap)
-  - [ ] **AI Integration (3 pts):** Build and integrate Himpun's AI feature(s) (scope & provider to be finalized)
-  - [ ] **Docs & Final Cleanup (1 pt):** `docs/DEPLOY.md`, keep `README.md` current, delete `welcome.blade.php`, and closing PR deleting `DummyData.php`
+  - [x] **AI Integration (3 pts):** Build and integrate Himpun's AI feature(s) (scope & provider to be finalized)
+  - [x] **Docs & Final Cleanup (1 pt):** `docs/DEPLOY.md`, keep `README.md` current, delete `welcome.blade.php`, and closing PR deleting `DummyData.php`
 
 ### 3. Dzacky — Division Requests, Proker List & Proker Detail *(0 pts remaining)*
 - **Drafted on `dzaky` branch:**
@@ -233,7 +233,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 1. Edit only the files you own. Need a change elsewhere? Open a tiny PR to `main` first.
 2. Never edit an old migration; add new ones (timestamp ranges: BB `2026_12_01_1*`, Sean `2026_12_01_2*`, Dzacky `2026_12_01_3*`).
 3. No repo-wide formatting or dependency updates. Only BB changes `composer.*` and `package*.json`.
-4. `DummyData.php` is frozen; Sean deletes it in the closing PR (2.7).
+4. `DummyData.php` has been removed; seed data lives in `database/seeders/data/`, the division catalogue in `config/proker.php`.
 5. Rebase on `main` daily, keep PRs small, and make `php artisan test`, `node --test "tests/js/*.test.mjs"`, and `vendor/bin/pint --test <your files>` pass before opening one.
 
 > [!IMPORTANT]
@@ -248,18 +248,18 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 
 | Module / Feature Area | Status | Owner |
 |---|---|:-:|
-| **Foundation, Supabase Postgres & CI/CD** (Laravel 13, GitHub Actions to CloudPanel) | 🟡 Works on MySQL/SQLite; moving to Supabase & hardening CI | Sean |
-| **Authentication & RBAC** (`/login`, `/logout`, `Access::me()`) | 🟡 Login exists; needs `auth` guards, per-proker roles, local-only `/peran`, security headers & test fixes | BB |
-| **Organisation, members & divisions** (`/anggota`, `/divisi`, `/jobdesc`, `OrganisationSeeder`) | 🟢 Merged on `main`; needs Postgres case-insensitive search, org-scoping & tests | BB |
-| **Admin console** (`/admin`) | 🟡 Integrated in `layouts.app` with `role:hod`, still hardcoded JS data | BB |
-| **Dashboards** (HOD & PJ views) | 🟡 HOD dashboard reads the database; PJ view still on dummy data | BB |
+| **Foundation, Supabase Postgres & CI/CD** (Laravel 13, GitHub Actions to CloudPanel) | 🟡 CI tests on Postgres; still deploys with an SSH password, workflow not yet verified by a run | Sean |
+| **Authentication & RBAC** (`/login`, `/register`, `/logout`, `Access::me()`) | 🟢 Auth guards, activation, roles, login throttle & security headers, with tests | BB |
+| **Organisation, members & divisions** (`/anggota`, `/divisi`, `/jobdesc`, `OrganisationSeeder`) | 🟢 Scoped to the active period, with tests | BB |
+| **Admin console** (`/admin`) | ⚪ Retired; redirects to the dashboard | BB |
+| **Dashboards** (HOD) | 🟢 Reads the database; a PJ is an HOD, so there is no separate PJ view | BB |
 | **Dosen Pembina** (`/dosen` periods, divisions & student directory) | 🟢 Database-backed, with feature tests | BB |
 | **Proker models, migrations & `ProkerStatus`** | 🟢 Built on `Sean` branch (ready for PR 2.1) | Sean |
 | **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟢 Saved to the database with server rules; `ProkerSeeder` not yet run on Supabase | Sean |
 | **Jobdesc targets & weekly meetings** | 🟢 Saved to the database from the proker detail page | Sean (tables), Dzacky (screens) |
 | **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟢 Database-backed, with feature tests | Dzacky |
 | **Division requests** (koordinator to koordinator) | 🟢 Database-backed, with feature tests | Dzacky |
-| **AI integration** | ⚪ Planned | Sean |
+| **AI integration** (proker progress summary) | 🟡 Built and tested against a fake API; set `ANTHROPIC_API_KEY` and try it live | Sean |
 | **Oprec, Pulse, Approvals, Budget, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 
 ---
@@ -384,9 +384,9 @@ composer run dev
 # or separately: php artisan serve  and  npm run dev
 ```
 
-### 3. Try the roles (demo)
+### 3. Try the roles
 
-Until real login exists, the top-right switcher chooses a role (HOD, PJ, Koordinator, Anggota) and who you are in it. Each role sees different pages: see `app/Support/Access.php` and `tests/Feature/RoleAccessTest.php`.
+Seed with `php artisan db:seed --class=OrganisationSeeder` (local database only), then sign in with a seeded member's email and the password `password`. Roles come from the member's jobdesc: see `app/Support/Access.php`.
 
 ### 4. Run the tests
 

@@ -8,14 +8,14 @@ use App\Models\ProkerAssignment;
 use App\Models\ProkerDivision;
 use App\Models\User;
 use App\Support\Access;
-use App\Support\DummyData;
+use App\Support\ProkerAccess;
 use Database\Seeders\OrganisationSeeder;
 use Database\Seeders\ProkerSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * HOD sees everything. PJ gets a short summary and the running prokers they supervise.
+ * HOD sees everything. A proker's PJ is an HOD and is only labelled PJ on that proker.
  * Koordinator and anggota see the prokers they work in; only a koordinator may send division requests.
  *
  * Runs against the real seeded data: every person is a real User with a Membership, and the
@@ -110,41 +110,6 @@ class RoleAccessTest extends TestCase
     public function test_hod_request_page_hides_the_create_button(): void
     {
         $this->actAs('Clarissa Tan')->get('/request-divisi')->assertDontSee('Buat request baru');
-    }
-
-    public function test_pj_gets_a_short_summary_of_the_running_prokers_they_supervise(): void
-    {
-        $this->markTestSkipped('pending decision: PJ is also HOD');
-
-        $this->actAs('Michelle Wijaya')->get('/dashboard')->assertOk()
-            ->assertSee('Proker yang kamu awasi')
-            ->assertSee('Techfest UC 2026')
-            ->assertDontSee('Semua proker')
-            ->assertDontSee('Anggaran rencana');
-
-        $this->actAs('Michelle Wijaya')->get('/proker')->assertOk()
-            ->assertSee('Techfest UC 2026')
-            ->assertDontSee('Webinar Series');
-    }
-
-    public function test_pj_cannot_open_other_prokers_or_the_admin_pages(): void
-    {
-        $this->markTestSkipped('pending decision: PJ is also HOD');
-
-        $this->actAs('Michelle Wijaya')->get('/proker/'.$this->proker('Techfest UC 2026')->id)->assertOk();
-        $this->actAs('Michelle Wijaya')->get('/proker/'.$this->proker('Webinar Series: Career Talk')->id)->assertForbidden();   // Darren's
-        $this->actAs('Darren Lim')->get('/proker/'.$this->proker('National Hackathon UC')->id)->assertForbidden();              // his, but only a proposal
-        $this->actAs('Michelle Wijaya')->get('/proker/baru')->assertForbidden();
-        $this->actAs('Michelle Wijaya')->get('/request-divisi')->assertForbidden();
-        $this->actAs('Michelle Wijaya')->get('/proker/'.$this->proker('Techfest UC 2026')->id)->assertSee('canEdit: false', false);
-    }
-
-    public function test_a_pj_with_nothing_running_sees_an_empty_state(): void
-    {
-        $this->markTestSkipped('pending decision: PJ is also HOD');
-
-        $this->actAs('Natalia Hendra')->get('/dashboard')->assertOk()->assertSee('Belum ada proker berjalan');
-        $this->actAs('Natalia Hendra')->get('/proker')->assertOk()->assertSee('Belum ada proker berjalan');
     }
 
     public function test_koordinator_lands_on_their_own_prokers(): void
@@ -242,13 +207,6 @@ class RoleAccessTest extends TestCase
         $this->actAs('Timothy Lee')->get('/proker')->assertSee('Proker saya')->assertDontSee('Request divisi')->assertDontSee('Oprec');
     }
 
-    public function test_the_menu_follows_the_role_for_a_pj(): void
-    {
-        $this->markTestSkipped('pending decision: PJ is also HOD');
-
-        $this->actAs('Michelle Wijaya')->get('/proker')->assertDontSee('Request divisi')->assertDontSee('Oprec')->assertDontSee('Proker saya');
-    }
-
     public function test_a_forbidden_page_explains_itself_and_points_home(): void
     {
         $this->actAs('Timothy Lee')->get('/proker/baru')
@@ -258,36 +216,32 @@ class RoleAccessTest extends TestCase
             ->assertSee('Timothy Lee');
     }
 
-    public function test_switching_role_stores_it_and_lands_on_that_roles_home(): void
+    public function test_a_guest_is_always_a_guest_even_with_a_leftover_session(): void
     {
-        $this->post('/peran', ['role' => 'koor', 'person' => 'Felicia Hartono'])
-            ->assertRedirect('/proker')
-            ->assertSessionHas(['demo_role' => 'koor', 'demo_user' => 'Felicia Hartono']);
-
-        $this->post('/peran', ['role' => 'pj', 'person' => 'Michelle Wijaya'])->assertRedirect('/dashboard');
-        $this->post('/peran', ['role' => 'hod', 'person' => 'Clarissa Tan'])->assertRedirect('/dashboard');
-    }
-
-    public function test_switching_rejects_unknown_roles_and_people_who_do_not_fit(): void
-    {
-        $this->post('/peran', ['role' => 'dosen', 'person' => 'Clarissa Tan'])->assertSessionHasErrors('role');
-        $this->post('/peran', ['role' => 'hod', 'person' => 'Felicia Hartono'])->assertSessionHasErrors('person')->assertSessionMissing('demo_role');
-        $this->post('/peran', ['role' => 'anggota', 'person' => 'Felicia Hartono'])->assertSessionHasErrors('person');
-    }
-
-    public function test_a_stale_session_falls_back_to_hod(): void
-    {
-        // Guests cannot reach protected pages any more, so check the demo fallback in Access::me() directly.
         $this->startSession();
         session(['demo_role' => 'koor', 'demo_user' => 'Clarissa Tan']);
 
-        $this->assertSame('hod', Access::me()['role']);
+        $this->assertSame('guest', Access::me()['role']);
     }
 
-    public function test_every_listed_person_exists_for_their_role(): void
+    public function test_role_labels_say_what_a_person_does_in_a_proker(): void
     {
-        foreach (array_keys(DummyData::ROLES) as $role) {
-            $this->assertNotEmpty(DummyData::peopleFor($role), "no people for {$role}");
-        }
+        $techfest = $this->proker('Techfest UC 2026');
+        $label = fn (string $name) => ProkerAccess::roleLabel($techfest, User::where('name', $name)->firstOrFail());
+
+        $this->assertSame('Ketupel', $label('Rafael Santoso'));
+        $this->assertSame('PJ', $label('Michelle Wijaya'));
+        $this->assertSame('Koordinator Event', $label('Felicia Hartono'));
+        $this->assertSame('Anggota Tech', $label('Timothy Lee'));
+        $this->assertSame('Anggota Inventory', $label('Daniel Kurnia'));
+        $this->assertSame('–', $label('Clarissa Tan'));
+    }
+
+    public function test_divisions_a_person_coordinates_in_a_proker(): void
+    {
+        $techfest = $this->proker('Techfest UC 2026');
+
+        $this->assertSame(['Event'], ProkerAccess::divisionsCoordinated($techfest, User::where('name', 'Felicia Hartono')->firstOrFail()));
+        $this->assertSame([], ProkerAccess::divisionsCoordinated($techfest, User::where('name', 'Timothy Lee')->firstOrFail()));
     }
 }

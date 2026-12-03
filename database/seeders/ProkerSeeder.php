@@ -12,11 +12,10 @@ use App\Models\ProkerDivision;
 use App\Models\ProkerDivisionJobdesc;
 use App\Models\ProkerMeeting;
 use App\Models\Term;
-use App\Support\DummyData;
 use Illuminate\Database\Seeder;
 
 /**
- * Seeds the baseline prokers from DummyData. Every write is an updateOrCreate on the
+ * Seeds the baseline prokers from data/prokers.php. Every write is an updateOrCreate on the
  * natural key, so running it again only refreshes rows. Requires OrganisationSeeder first.
  */
 class ProkerSeeder extends Seeder
@@ -55,8 +54,12 @@ class ProkerSeeder extends Seeder
             ->keyBy(fn ($m) => $m->user->name);
 
         $standing = Division::where('organisation_id', $org->id)->pluck('id', 'name');
+        $catalogue = collect(config('proker.divisions'))->keyBy('name');
+        $today = new \DateTimeImmutable('today');
 
-        foreach (DummyData::prokers() as $p) {
+        foreach (require __DIR__.'/data/prokers.php' as $p) {
+            $hariH = new \DateTimeImmutable($p['hariH']);
+
             $proker = Proker::updateOrCreate(
                 ['organisation_id' => $org->id, 'term_id' => $term->id, 'name' => $p['nama']],
                 [
@@ -76,10 +79,14 @@ class ProkerSeeder extends Seeder
                     ['division_id' => $standing[$d['name']] ?? null],
                 );
 
-                foreach ($d['jobdesc'] as $j) {
+                foreach ($catalogue[$d['name']]['jobdesc'] ?? [] as $j) {
+                    // Done once the target is a few days behind us (so some stay overdue), or the proker is over.
+                    $target = $hariH->modify(sprintf('%+d days', -$j['h']));
+                    $done = $p['status'] === 'Selesai' || $target < $today->modify('-3 days');
+
                     ProkerDivisionJobdesc::updateOrCreate(
                         ['proker_division_id' => $divisions[$d['name']]->id, 'title' => $j['title']],
-                        ['days_before' => $j['h'], 'done' => $j['done']],
+                        ['days_before' => $j['h'], 'done' => $done],
                     );
                 }
             }

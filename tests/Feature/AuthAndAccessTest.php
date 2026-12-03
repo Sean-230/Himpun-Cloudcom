@@ -37,7 +37,7 @@ class AuthAndAccessTest extends TestCase
     {
         $this->actingAsRole('hod');
 
-        $this->get('/admin')->assertStatus(200);
+        $this->get('/admin')->assertRedirect(route('dashboard'));
         $this->get('/anggota')->assertStatus(200);
         $this->get('/divisi')->assertStatus(200);
     }

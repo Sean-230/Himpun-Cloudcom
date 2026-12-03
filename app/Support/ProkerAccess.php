@@ -34,15 +34,6 @@ class ProkerAccess
             return true;
         }
 
-        if ($me['role'] === 'pj') {
-            // Check if user is assigned as PJ in this proker
-            return $proker->assignments()
-                ->whereHas('membership', fn ($q) => $q->where('user_id', auth()->id()))
-                ->where('role', ProkerAssignment::ROLE_PJ)
-                ->whereHas('proker', fn ($q) => $q->where('status', ProkerStatus::Berjalan))
-                ->exists();
-        }
-
         // Koordinator & Anggota see prokers they are assigned to
         return $proker->assignments()
             ->whereHas('membership', fn ($q) => $q->where('user_id', auth()->id()))
@@ -59,13 +50,6 @@ class ProkerAccess
         if ($me['role'] === 'hod') {
             // HOD sees all non-completed prokers in the main list
             return $query->where('status', '!=', ProkerStatus::Selesai)->get();
-        }
-
-        if ($me['role'] === 'pj') {
-            return $query->whereHas('assignments', function ($q) {
-                $q->whereHas('membership', fn ($m) => $m->where('user_id', auth()->id()))
-                    ->where('role', ProkerAssignment::ROLE_PJ);
-            })->where('status', ProkerStatus::Berjalan)->get();
         }
 
         // Koordinator & Anggota

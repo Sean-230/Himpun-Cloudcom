@@ -80,6 +80,10 @@ SESSION_ENCRYPT=false
 CACHE_STORE=database
 QUEUE_CONNECTION=database
 LOG_LEVEL=error
+
+# Optional: AI proker summary (hidden while the key is empty)
+ANTHROPIC_API_KEY=<your Anthropic API key>
+ANTHROPIC_MODEL=claude-opus-5-5
 ```
 
 Notes on these keys:
@@ -93,8 +97,9 @@ Notes on these keys:
 - `SESSION_SECURE_COOKIE=true` makes the session cookie HTTPS only. Only use it if the site is served over HTTPS.
 - `SESSION_DRIVER=database` needs the `sessions` table. It is created by the first migration (`0001_01_01_000000_create_users_table.php`).
 - `CACHE_STORE=database` and `QUEUE_CONNECTION=database` need the `cache` and `jobs` tables, created by the first migrations.
+- `ANTHROPIC_API_KEY`: only needed for the AI summary on the proker page. Each summary is a paid API call (limited to 5 per minute per user). It sends the proker name, status, divisions, jobdescs and deadlines to Anthropic, never member names.
 - Timezone is set in `config/app.php` to `Asia/Jakarta`. You do not need an `APP_TIMEZONE` key.
-- Keys in `.env.example` that are not listed above (mail, Redis, AWS, Slack, Resend, Postmark) are not needed for the core app. verify: whether any feature (for example the AI routes) needs one of them in production.
+- Keys in `.env.example` that are not listed above (mail, Redis, AWS, Slack, Resend, Postmark) are not needed for the core app.
 
 After changing `.env` on the server, run:
 

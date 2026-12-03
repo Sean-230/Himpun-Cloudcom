@@ -35,7 +35,6 @@
 
     [$title, $subtitle, $empty] = match ($me['role']) {
         'hod' => ['Proker', 'Yang sedang berjalan · '.$prokers->count().' proker', 'Belum ada proker yang sedang berjalan.'],
-        'pj' => ['Proker', 'Yang sedang berjalan dan kamu awasi · '.$prokers->count().' proker', 'Belum ada proker berjalan yang kamu awasi.'],
         default => ['Proker saya', 'Yang kamu ikuti · '.$prokers->count().' proker', 'Kamu belum terdaftar di proker mana pun.'],
     };
 @endphp

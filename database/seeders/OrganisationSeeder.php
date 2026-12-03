@@ -8,7 +8,6 @@ use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Term;
 use App\Models\User;
-use App\Support\DummyData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -56,54 +55,64 @@ class OrganisationSeeder extends Seeder
 
         $defaultPassword = Hash::make('password');
 
-        foreach (DummyData::members() as $member) {
-            $isHod = (bool) $member['hod'];
-            $division = $isHod ? null : ($divisions[$member['divisi']] ?? null);
+        // data/members.php: division => [name => jabatan]. NIMs are numbered in roster order.
+        $nimNumber = 0;
+        foreach (require __DIR__.'/data/members.php' as $divisionName => $people) {
+            foreach ($people as $name => $jabatan) {
+                $isHod = $divisionName === 'HOD';
+                $member = [
+                    'name' => $name,
+                    'nim' => sprintf('0706012310%03d', ++$nimNumber),
+                    'divisi' => $divisionName,
+                    'jabatan' => $jabatan,
+                ];
+                $division = $isHod ? null : ($divisions[$divisionName] ?? null);
 
-            $level = match (true) {
-                $isHod => 'hod',
-                $member['jabatan'] === 'Koordinator' => 'koordinator',
-                default => 'staff',
-            };
+                $level = match (true) {
+                    $isHod => 'hod',
+                    $member['jabatan'] === 'Koordinator' => 'koordinator',
+                    default => 'staff',
+                };
 
-            $keys = [
-                'organisation_id' => $org->id,
-                'division_id' => $division?->id,
-                'title' => $member['jabatan'],
-                'level' => $level,
-            ];
-            $jobdesc = Jobdesc::where($keys)
-                ->where(fn ($q) => $q->where('term_id', $term->id)->orWhereNull('term_id'))
-                ->first() ?? new Jobdesc($keys + [
-                    'description' => $isHod
-                        ? "Executive Board — {$member['jabatan']}"
-                        : "{$member['jabatan']} Divisi {$member['divisi']}",
-                ]);
-            $jobdesc->fill(['term_id' => $term->id])->save();
-
-            $emailSlug = Str::slug($member['name'], '.');
-
-            $user = User::updateOrCreate(
-                ['nim' => $member['nim']],
-                [
-                    'name' => $member['name'],
-                    'email' => "{$emailSlug}@student.ciputra.ac.id",
-                    'password' => $defaultPassword,
-                ]
-            );
-
-            Membership::updateOrCreate(
-                [
-                    'user_id' => $user->id,
+                $keys = [
                     'organisation_id' => $org->id,
-                    'term_id' => $term->id,
-                ],
-                [
                     'division_id' => $division?->id,
-                    'jobdesc_id' => $jobdesc->id,
-                    'status' => 'active',
-                ]
-            );
+                    'title' => $member['jabatan'],
+                    'level' => $level,
+                ];
+                $jobdesc = Jobdesc::where($keys)
+                    ->where(fn ($q) => $q->where('term_id', $term->id)->orWhereNull('term_id'))
+                    ->first() ?? new Jobdesc($keys + [
+                        'description' => $isHod
+                            ? "Executive Board — {$member['jabatan']}"
+                            : "{$member['jabatan']} Divisi {$member['divisi']}",
+                    ]);
+                $jobdesc->fill(['term_id' => $term->id])->save();
+
+                $emailSlug = Str::slug($member['name'], '.');
+
+                $user = User::updateOrCreate(
+                    ['nim' => $member['nim']],
+                    [
+                        'name' => $member['name'],
+                        'email' => "{$emailSlug}@student.ciputra.ac.id",
+                        'password' => $defaultPassword,
+                    ]
+                );
+
+                Membership::updateOrCreate(
+                    [
+                        'user_id' => $user->id,
+                        'organisation_id' => $org->id,
+                        'term_id' => $term->id,
+                    ],
+                    [
+                        'division_id' => $division?->id,
+                        'jobdesc_id' => $jobdesc->id,
+                        'status' => 'active',
+                    ]
+                );
+            }
         }
     }
 }

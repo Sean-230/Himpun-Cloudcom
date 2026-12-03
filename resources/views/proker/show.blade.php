@@ -53,6 +53,26 @@
         </div>
     </dl>
 
+    @if (filled(config('services.anthropic.key')))
+        <section class="mt-6 rounded-xl border border-line p-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="text-base font-semibold">Ringkasan AI</h2>
+                <form method="POST" action="{{ route('proker.summary', $proker) }}" x-data="{ busy: false }" @submit="busy = true">
+                    @csrf
+                    <button type="submit" :disabled="busy" class="h-8 rounded-lg px-3 text-[13px] font-medium ring-1 ring-line hover:bg-black/5 disabled:opacity-50" x-text="busy ? 'Menyusun…' : 'Buat ringkasan'">Buat ringkasan</button>
+                </form>
+            </div>
+            @if (session('ai_summary'))
+                <p class="mt-3 whitespace-pre-line" role="status">{{ session('ai_summary') }}</p>
+                <p class="mt-2 text-[13px] text-muted">Ditulis AI, periksa sebelum dipakai.</p>
+            @elseif (session('ai_error'))
+                <p class="mt-3 text-bad" role="alert">{{ session('ai_error') }}</p>
+            @else
+                <p class="mt-2 text-[13px] text-muted">Nama proker, divisi, jobdesc dan tenggat dikirim ke Anthropic. Nama anggota tidak dikirim.</p>
+            @endif
+        </section>
+    @endif
+
     <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_384px]">
         {{-- Jobdesc and targets, one card per division --}}
         <div class="flex min-w-0 flex-col gap-4">

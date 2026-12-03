@@ -2,7 +2,7 @@
 @section('title', 'Buat proker — Himpun')
 
 @php
-    // $members and $divisions come from App\Support\DummyData (see the route).
+    // $members are the active memberships of the organisation; $divisions come from config/proker.php (see ProkerWriteController::create).
     $roleColumns = [['koor', 'Koordinator', 'Tambah koordinator'], ['anggota', 'Anggota', 'Tambah anggota']];
 @endphp
 

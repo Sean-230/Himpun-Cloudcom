@@ -27,9 +27,12 @@ trait ActsAsRole
             ['starts_on' => '2025-08-01', 'ends_on' => '2026-07-31', 'is_active' => true]
         );
 
-        $division = $role === 'hod'
-            ? null
-            : Division::firstOrCreate(['organisation_id' => $org->id, 'name' => 'Tech']);
+        $division = Division::firstOrCreate([
+            'organisation_id' => $org->id,
+            'term_id' => $term->id,
+            'name' => 'Tech',
+        ]);
+        $division = $role === 'hod' ? null : $division;
 
         $level = match ($role) {
             'hod' => 'hod',
@@ -39,6 +42,7 @@ trait ActsAsRole
 
         $jobdesc = Jobdesc::firstOrCreate([
             'organisation_id' => $org->id,
+            'term_id' => $term->id,
             'division_id' => $division?->id,
             'title' => strtoupper($role),
             'level' => $level,
@@ -58,13 +62,5 @@ trait ActsAsRole
         $this->actingAs($user);
 
         return $user;
-    }
-
-    protected function as(string $role, string $person): static
-    {
-        return $this->withoutVite()->withSession([
-            'demo_role' => $role,
-            'demo_user' => $person,
-        ]);
     }
 }

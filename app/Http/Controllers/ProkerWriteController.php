@@ -11,7 +11,6 @@ use App\Models\ProkerAssignment;
 use App\Models\ProkerDivision;
 use App\Models\ProkerDivisionJobdesc;
 use App\Models\Term;
-use App\Support\DummyData;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -39,8 +38,8 @@ class ProkerWriteController extends Controller
             ->where('status', 'active')
             ->get();
 
-        $members = $dbMembers->isNotEmpty()
-            ? $dbMembers->map(function (Membership $m): array {
+        $members = $dbMembers
+            ->map(function (Membership $m): array {
                 $isHod = $m->jobdesc?->level === 'hod' || $m->division_id === null;
                 $jabatan = $m->jobdesc?->title ?? 'Staff';
 
@@ -53,8 +52,10 @@ class ProkerWriteController extends Controller
                     'hod' => $isHod,
                     'roles' => (int) $m->open_roles_count,
                 ];
-            })->sortBy(fn ($m) => [$m['hod'] ? 0 : 1, $m['divisi'], $m['name']])->values()->all()
-            : DummyData::members();
+            })
+            ->sortBy(fn ($m) => [$m['hod'] ? 0 : 1, $m['divisi'], $m['name']])
+            ->values()
+            ->all();
 
         $previousProkers = $organisation
             ? Proker::where('organisation_id', $organisation->id)
@@ -66,7 +67,7 @@ class ProkerWriteController extends Controller
 
         return view('proker.create', [
             'members' => $members,
-            'divisions' => DummyData::divisionDefs(),
+            'divisions' => config('proker.divisions'),
             'previousProkers' => $previousProkers,
             'organisation' => $organisation,
             'term' => $term,

@@ -71,8 +71,7 @@
 
         @if (app()->isLocal())
             <div class="mt-5 border-t border-line pt-4 text-center text-xs text-muted">
-                Mode lokal: akun default memakai password <code class="rounded bg-black/5 px-1 py-0.5 text-ink">password</code>
-                atau <a href="{{ route('dashboard') }}" class="font-medium text-ink underline">lanjut tanpa login</a>.
+                Mode lokal: akun default memakai password <code class="rounded bg-black/5 px-1 py-0.5 text-ink">password</code>.
             </div>
         @endif
     </div>
