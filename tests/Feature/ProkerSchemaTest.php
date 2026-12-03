@@ -184,7 +184,7 @@ class ProkerSchemaTest extends TestCase
         ProkerAssignment::create([
             'proker_id' => $proker->id,
             'membership_id' => $person->id,
-            'role' => ProkerAssignment::ROLE_PJ,
+            'role' => ProkerAssignment::ROLE_MEMBER,
         ]);
     }
 

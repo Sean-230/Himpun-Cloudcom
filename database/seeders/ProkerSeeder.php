@@ -22,7 +22,6 @@ class ProkerSeeder extends Seeder
 {
     private const RANK = [
         ProkerAssignment::ROLE_KETUPEL => 4,
-        ProkerAssignment::ROLE_PJ => 3,
         ProkerAssignment::ROLE_KOORDINATOR => 2,
         ProkerAssignment::ROLE_MEMBER => 1,
     ];
@@ -91,13 +90,10 @@ class ProkerSeeder extends Seeder
                 }
             }
 
-            // Collect every role, then keep the highest per person (ketupel > pj > koordinator > member).
+            // Collect every role, then keep the highest per person (ketupel > koordinator > member).
             $candidates = [];
             if ($p['ketupel']) {
                 $candidates[] = [$p['ketupel'], ProkerAssignment::ROLE_KETUPEL, null];
-            }
-            if ($p['pj']) {
-                $candidates[] = [$p['pj'], ProkerAssignment::ROLE_PJ, null];
             }
             foreach ($p['divisions'] as $d) {
                 foreach ($d['koor'] as $name) {

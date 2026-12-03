@@ -26,7 +26,6 @@
         <span class="rounded-full px-2 py-0.5 text-[13px] {{ $proker->status->pillClass() }}">{{ $proker->status->label() }}</span>
         <span>{{ $proker->type }}</span>
         <span>· {{ ProkerAccess::ketupelName($proker) ? 'Ketupel: '.ProkerAccess::ketupelName($proker) : 'Ketupel belum ditunjuk' }}</span>
-        <span>· PJ: {{ ProkerAccess::pjName($proker) }}</span>
     </p>
 
     <dl class="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
@@ -306,7 +305,7 @@
                             <span class="mb-1.5 block font-medium">Rapat</span>
                             <select x-model="rapatDraft.scope" class="field">
                                 <option value="pleno">Rapat Pleno (semua panitia)</option>
-                                <option value="koor">Rapat Koordinator dan HOD/PJ</option>
+                                <option value="koor">Rapat Koordinator dan HOD</option>
                                 <template x-for="div in divisions" :key="div.name">
                                     <option :value="'div:' + div.name" x-text="'Rapat divisi ' + div.name"></option>
                                 </template>

@@ -21,7 +21,6 @@ class DashboardController extends Controller
 
     private const KODE = [
         ProkerAssignment::ROLE_KETUPEL => 'K',
-        ProkerAssignment::ROLE_PJ => 'PJ',
         ProkerAssignment::ROLE_KOORDINATOR => 'Ko',
         ProkerAssignment::ROLE_MEMBER => 'A',
     ];
@@ -166,7 +165,6 @@ class DashboardController extends Controller
             'jenis' => $p->type === 'new' ? 'Baru' : 'Ulangi',
             'status' => $p->status,
             'ketupel' => $this->pemegang($p, ProkerAssignment::ROLE_KETUPEL),
-            'pj' => $this->pemegang($p, ProkerAssignment::ROLE_PJ),
             'lokasi' => $p->location,
             'hariH' => $hariH,
             'hariHTanggal' => $hariH ? $this->tanggal($hariH) : null,

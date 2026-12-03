@@ -58,14 +58,13 @@ test('a repeat proker needs the previous one', () => {
     assert.equal(f.errors.previous, undefined);
 });
 
-test('a koordinator made PJ is taken out of the division', () => {
+test('a koordinator made Ketupel is taken out of the division', () => {
     const f = valid();
     f.add(event(f), 'koor', 2);
-    pick(f, 'pj', 2);
+    pick(f, 'ketupel', 2);
     assert.deepEqual(event(f).koor, []);
-    assert.equal(f.form.pj, '2');
-    assert.match(f.noticeAt('pj'), /Michelle Wijaya dipindah dari koordinator Event ke PJ/);
-    assert.deepEqual(f.holds(2), ['PJ']);
+    assert.match(f.noticeAt('ketupel'), /Michelle Wijaya dipindah dari koordinator Event ke Ketupel/);
+    assert.deepEqual(f.holds(2), ['Ketupel']);
 });
 
 test('an anggota made Ketupel is taken out of the division', () => {
@@ -76,27 +75,12 @@ test('an anggota made Ketupel is taken out of the division', () => {
     assert.deepEqual(f.holds(3), ['Ketupel']);
 });
 
-test('making the PJ the Ketupel clears the PJ, and the other way round', () => {
-    const f = valid();
-    pick(f, 'pj', 1);
-    pick(f, 'ketupel', 1);
-    assert.equal(f.form.pj, '');
-    assert.equal(f.form.ketupel, '1');
-    pick(f, 'pj', 1);
-    assert.equal(f.form.ketupel, '');
-    assert.match(f.noticeAt('pj'), /dari Ketupel ke PJ/);
-});
-
-test('adding the Ketupel or PJ to a division moves them out of that role', () => {
+test('adding the Ketupel to a division moves them out of that role', () => {
     const f = valid();
     pick(f, 'ketupel', 3);
-    pick(f, 'pj', 2);
     f.add(event(f), 'koor', 3);
-    f.add(event(f), 'anggota', 2);
     assert.equal(f.form.ketupel, '');
-    assert.equal(f.form.pj, '');
     assert.deepEqual(event(f).koor, [3]);
-    assert.deepEqual(event(f).anggota, [2]);
 });
 
 test('adding someone to another division moves them, never copies them', () => {
@@ -149,12 +133,8 @@ test('moving nobody leaves no notice, and removing a chip clears it', () => {
 test('the validation still catches a clash that gets past the UI', () => {
     const f = valid();
     event(f).koor.push(2);
-    f.form.pj = '2';
-    assert.match(f.errors.pj, /Michelle Wijaya/);
-    f.form.pj = '';
     f.form.ketupel = '2';
-    f.form.pj = '2';
-    assert.equal(f.errors.ketupel ?? f.errors.pj, 'Ketupel dan PJ tidak boleh orang yang sama.');
+    assert.match(f.errors.ketupel, /Michelle Wijaya/);
 });
 
 test('open roles across prokers count this proker once', () => {

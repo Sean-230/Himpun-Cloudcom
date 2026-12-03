@@ -83,7 +83,7 @@
                             <tr x-show="open === {{ $p['id'] }}" x-cloak>
                                 <td colspan="5" class="pb-4 pl-[22px]">
                                     <p class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
-                                        <span>PJ: {{ $p['pj'] ?? 'belum ditunjuk' }} · {{ $p['lokasi'] ?? 'lokasi belum diisi' }}</span>
+                                        <span>{{ $p['lokasi'] ?? 'lokasi belum diisi' }}</span>
                                         <a href="{{ route('proker.show', $p['id']) }}" class="font-medium text-accent hover:underline">Buka detail proker →</a>
                                     </p>
                                     <div class="grid gap-3 sm:grid-cols-2">
@@ -151,7 +151,7 @@
 
         <section class="rounded-xl border border-line p-5">
             <h2 class="text-base font-semibold">Beban kerja anggota lintas proker</h2>
-            <p class="mt-0.5 text-[13px] text-muted">K = Ketupel · PJ = Penanggung jawab · Ko = Koordinator · A = Anggota</p>
+            <p class="mt-0.5 text-[13px] text-muted">K = Ketupel · Ko = Koordinator · A = Anggota</p>
             @if ($kolom->isNotEmpty() && $beban->isNotEmpty())
                 <div class="mt-3 overflow-x-auto">
                     <table class="w-full min-w-[520px] text-left">

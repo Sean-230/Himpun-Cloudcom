@@ -15,7 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * HOD sees everything. A proker's PJ is an HOD and is only labelled PJ on that proker.
+ * HOD sees everything.
  * Koordinator and anggota see the prokers they work in; only a koordinator may send division requests.
  *
  * Runs against the real seeded data: every person is a real User with a Membership, and the
@@ -230,7 +230,7 @@ class RoleAccessTest extends TestCase
         $label = fn (string $name) => ProkerAccess::roleLabel($techfest, User::where('name', $name)->firstOrFail());
 
         $this->assertSame('Ketupel', $label('Rafael Santoso'));
-        $this->assertSame('PJ', $label('Michelle Wijaya'));
+        $this->assertSame('–', $label('Michelle Wijaya'));
         $this->assertSame('Koordinator Event', $label('Felicia Hartono'));
         $this->assertSame('Anggota Tech', $label('Timothy Lee'));
         $this->assertSame('Anggota Inventory', $label('Daniel Kurnia'));

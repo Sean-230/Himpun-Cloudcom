@@ -129,7 +129,7 @@ export default (proker, { today = new Date().toLocaleDateString('en-CA'), canEdi
 
     scopeLabel(scope) {
         if (scope === 'pleno') return 'Rapat Pleno (semua panitia)';
-        if (scope === 'koor') return 'Rapat Koordinator dan HOD/PJ';
+        if (scope === 'koor') return 'Rapat Koordinator dan HOD';
         return `Rapat divisi ${scope.replace('div:', '')}`;
     },
     async addRapat() {

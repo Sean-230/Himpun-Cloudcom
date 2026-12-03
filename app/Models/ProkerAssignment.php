@@ -13,8 +13,6 @@ class ProkerAssignment extends Model
 
     public const ROLE_KETUPEL = 'ketupel';
 
-    public const ROLE_PJ = 'pj';
-
     public const ROLE_HOD = 'hod';
 
     public const ROLE_KOORDINATOR = 'koordinator';

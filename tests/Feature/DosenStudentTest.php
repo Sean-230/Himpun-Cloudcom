@@ -101,7 +101,7 @@ class DosenStudentTest extends TestCase
         return Proker::create(['organisation_id' => $org->id, 'term_id' => $term->id, 'name' => $name, 'type' => 'new', 'status' => $status]);
     }
 
-    private function assign(Proker $proker, Membership $membership, string $role = ProkerAssignment::ROLE_PJ): ProkerAssignment
+    private function assign(Proker $proker, Membership $membership, string $role = ProkerAssignment::ROLE_KETUPEL): ProkerAssignment
     {
         return ProkerAssignment::create(['proker_id' => $proker->id, 'membership_id' => $membership->id, 'role' => $role]);
     }

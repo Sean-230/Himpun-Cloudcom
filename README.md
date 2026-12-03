@@ -95,13 +95,13 @@ stateDiagram-v2
 
 Every Proker is headed by a **Ketua Pelaksana (Ketupel)** who sets and customizes the divisions required for that specific event.
 
-In an event, the **HOD** oversight body remains the same (President, Vice President, Secretary, Treasurer), but is bolstered with an appointed **Penanggung Jawab (PJ)**:
+In an event, the **HOD** oversight body remains the same (President, Vice President, Secretary, Treasurer):
 
 | Proker Leadership / Division | Role in the Project |
 |---|---|
 | 🎓 **Dosen Pembina** | Faculty advisory oversight, institutional validation, and ultimate escalation resolver. |
 | 👑 **Ketupel (Ketua Pelaksana)** | Project Head responsible for overall event planning, execution, timeline, budget, and coordination. |
-| 🏛️ **HOD + Penanggung Jawab (PJ)** | Executive oversight body consisting of the HOD (President, VP, Secretary, Treasurer) plus a designated **Penanggung Jawab (PJ)** acting as executive guardian for the event. |
+| 🏛️ **HOD** | Executive oversight body (President, VP, Secretary, Treasurer). |
 | 🎯 **Divisional Koordinators** | Field leaders heading each event division (Event, Inventory, People Relation, Marketing, PDD Dokum, PDD Design, Tech). |
 | ⚡ **Committee Members** | Active staff executing divisional work packages and tasks. |
 
@@ -122,7 +122,7 @@ Proker committee staffing follows a defined delegation funnel:
 
 ```mermaid
 flowchart TD
-    K["1. Ketupel Appointed & Approved by HOD & PJ"] --> H["2. HOD & Ketupel Assign Divisional Leads / PJ"]
+    K["1. Ketupel Appointed & Approved by HOD"] --> H["2. HOD & Ketupel Assign Divisional Leads"]
     H --> M["3. Ketupel & HODs Select Staff & Koordinator<br/>(Pulled from existing Student Union members)"]
     M --> CHECK{"Headcount / Skills<br/>Sufficient?"}
     CHECK -- Yes --> READY["🎉 Proker Committee Complete"]
@@ -132,8 +132,8 @@ flowchart TD
 ```
 
 1. **Ketupel Designation**: Appointed and ratified by the HOD and Dosen Pembina.
-2. **HOD & PJ Oversight Assignment**: The executive HOD (President, VP, Secretary, Treasurer) assigns an executive **Penanggung Jawab (PJ)** for the event.
-3. **Internal Member Assignment**: The Ketupel, HOD, and PJ collaboratively draft and assign **Koordinators** and **Members** from the existing Student Union roster.
+2. **HOD Oversight**: The executive HOD (President, VP, Secretary, Treasurer) oversees the event.
+3. **Internal Member Assignment**: The Ketupel and HOD collaboratively draft and assign **Koordinators** and **Members** from the existing Student Union roster.
 4. **Open Recruitment (Oprec / Committee Vacancy)**: If additional headcount or specialized skills are required beyond the active union roster, the Proker opens an **Open Recruitment** campaign allowing general campus students to apply.
 
 ---
@@ -156,26 +156,26 @@ Himpun accommodates this through dynamic project scoping:
 
 To prevent confusion and operational bottlenecks, every Proker enforces a strictly disciplined communication and reporting chain:
 
-$$\mathbf{Ketupel \longleftarrow HOD \ (+ \ PJ) \longleftarrow Koordinator \longleftarrow Member}$$
+$$\mathbf{Ketupel \longleftarrow HOD \longleftarrow Koordinator \longleftarrow Member}$$
 
 ```mermaid
 flowchart RL
     MEMBER["⚡ Member / Staff<br/>(Executes daily tasks & raises blockers)"]
     KOOR["🎯 Koordinator<br/>(Reviews work, consolidates sub-team)"]
-    HOD_PJ["🏛️ HOD & Penanggung Jawab (PJ)<br/>(President, VP, Sec, Treas + PJ)"]
+    HOD["🏛️ HOD<br/>(President, VP, Sec, Treas)"]
     KETUPEL["👑 Ketupel<br/>(Project Head & Master Director)"]
     DOSEN["🎓 Dosen Pembina<br/>(Advisory Guidance & Blocker Resolution)"]
 
     MEMBER -->|"1. Reports to"| KOOR
-    KOOR -->|"2. Escalates to"| HOD_PJ
-    HOD_PJ -->|"3. Reports & aligns with"| KETUPEL
+    KOOR -->|"2. Escalates to"| HOD
+    HOD -->|"3. Reports & aligns with"| KETUPEL
     KETUPEL -. "Consults on critical blockers" .-> DOSEN
 ```
 
-- **Strict Hierarchical Escalation**: Members communicate exclusively with their **Koordinator**. Coordinators consolidate updates and consult the **HOD (+ PJ)**. The HOD/PJ directly coordinates with the **Ketupel**.
+- **Strict Hierarchical Escalation**: Members communicate exclusively with their **Koordinator**. Coordinators consolidate updates and consult the **HOD**. The HOD directly coordinates with the **Ketupel**.
 - **Role of Dosen Pembina**: If unresolvable obstacles or organizational deadlock arise, the Ketupel and HOD consult the **Dosen Pembina** for guidance and resolution.
 - **No Bypassing**: Team members do not skip levels directly to the Ketupel or Dosen Pembina, keeping operational focus clear and structured.
-- **In-App ERP Enforcement**: Himpun mirrors this rule in task review gates, approval chains, and ticket escalation (e.g. task sign-offs flow: Member $\rightarrow$ Koordinator $\rightarrow$ HOD/PJ $\rightarrow$ Ketupel).
+- **In-App ERP Enforcement**: Himpun mirrors this rule in task review gates, approval chains, and ticket escalation (e.g. task sign-offs flow: Member $\rightarrow$ Koordinator $\rightarrow$ HOD $\rightarrow$ Ketupel).
 
 ---
 
@@ -204,7 +204,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
     - Migrations `2026_12_01_200000`–`200200` (`proker_division_jobdescs`, `proker_meetings`, `prokers.location`, `UNIQUE(proker_id, membership_id)`, `UNIQUE(proker_id, name)`, `users.password` nullable + `activated_at` + `deleted_at`, `organisations.advisor_user_id`, term-scoped `divisions.term_id` & `jobdescs.term_id`, Postgres FK indexes)
     - Models (`Proker`, `ProkerDivision`, `ProkerAssignment`, `ProkerDivisionJobdesc`, `ProkerMeeting`) + `ProkerStatus` enum + updated `User`/`Organisation`/`Term`/`Division`/`Jobdesc` + `ProkerSchemaTest` (6/6 passing)
     - Supabase PostgreSQL (`lhnoaslcoadicdgrmesd`, private schema `himpun`) live, migrated (27 tables), and seeded (42 users)
-  - [x] **Create Proker Routes, Backend & Form Wiring (6 pts):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController`, `StoreProkerRequest` (DB transaction, 1 person 1 role, Ketupel ≠ PJ, PJ must be HOD, unique divisions, valid jobdescs, Hari-H ≥ today, repeat link), wired `/proker/baru` to live DB members/past prokers + server error banner
+  - [x] **Create Proker Routes, Backend & Form Wiring (6 pts):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController`, `StoreProkerRequest` (DB transaction, 1 person 1 role, PJ merged into Ketupel, unique divisions, valid jobdescs, Hari-H ≥ today, repeat link), wired `/proker/baru` to live DB members/past prokers + server error banner
   - [x] **Create-Flow Tests & WIB Timezone (2 pts):** `config/app.php` set to `Asia/Jakarta`, `ProkerCreateTest` (8/8 passing incl. `Carbon::setTestNow` WIB check), JS tests 39/39 passing, Vite build & Pint clean
 - **Remaining features:**
   - [x] **`ProkerSeeder` (1 pt):** Seeds the 7 baseline prokers (with divisions, assignments, jobdescs, meetings); tested on SQLite, not yet run on Supabase
@@ -252,7 +252,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Authentication & RBAC** (`/login`, `/register`, `/logout`, `Access::me()`) | 🟢 Auth guards, activation, roles, login throttle & security headers, with tests | BB |
 | **Organisation, members & divisions** (`/anggota`, `/divisi`, `/jobdesc`, `OrganisationSeeder`) | 🟢 Scoped to the active period, with tests | BB |
 | **Admin console** (`/admin`) | ⚪ Retired; redirects to the dashboard | BB |
-| **Dashboards** (HOD) | 🟢 Reads the database; a PJ is an HOD, so there is no separate PJ view | BB |
+| **Dashboards** (HOD) | 🟢 Reads the database; PJ is the same role as Ketupel, so there is no separate PJ view | BB |
 | **Dosen Pembina** (`/dosen` periods, divisions, student directory & per-period proker detail) | 🟢 Database-backed, with feature tests | BB |
 | **Proker models, migrations & `ProkerStatus`** | 🟢 Built on `Sean` branch (ready for PR 2.1) | Sean |
 | **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟢 Saved to the database with server rules; `ProkerSeeder` not yet run on Supabase | Sean |

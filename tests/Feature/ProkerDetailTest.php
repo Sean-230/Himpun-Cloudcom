@@ -97,7 +97,7 @@ class ProkerDetailTest extends TestCase
         ProkerAssignment::create([
             'proker_id' => $this->proker->id,
             'membership_id' => $this->pjMember->id,
-            'role' => 'pj',
+            'role' => 'ketupel',
         ]);
     }
 

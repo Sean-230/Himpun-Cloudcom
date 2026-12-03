@@ -36,7 +36,6 @@
         <input type="hidden" name="hari_h" :value="form.hariH">
         <input type="hidden" name="location" :value="form.lokasi">
         <input type="hidden" name="ketupel_membership_id" :value="form.ketupel">
-        <input type="hidden" name="pj_membership_id" :value="form.pj">
         <template x-for="(div, di) in active" :key="'post-' + div.name">
             <div>
                 <input type="hidden" :name="`divisions[${di}][name]`" :value="div.name">
@@ -104,18 +103,6 @@
                         </select>
                         <p x-show="err('ketupel')" x-text="err('ketupel')" role="alert" data-error class="mt-1.5 text-[13px] text-bad"></p>
                         <p x-show="noticeAt('ketupel')" x-text="noticeAt('ketupel')" role="status" class="mt-1.5 text-[13px] text-muted"></p>
-                    </label>
-                    <label>
-                        <span class="mb-2 block font-medium">Penanggung jawab (PJ) <span class="font-normal text-muted">(opsional)</span></span>
-                        <select x-model="form.pj" @change="claim('pj')" class="field" :class="err('pj') && 'border-bad!'" :aria-invalid="!!err('pj')">
-                            <option value="">Belum ditunjuk</option>
-                            <template x-for="m in members.filter((x) => x.hod)" :key="m.id">
-                                <option :value="m.id"
-                                        x-text="m.name + ' · ' + m.divisi + (heldBesides(m.id, 'PJ').length ? ' · sekarang ' + heldBesides(m.id, 'PJ')[0] : '')"></option>
-                            </template>
-                        </select>
-                        <p x-show="err('pj')" x-text="err('pj')" role="alert" data-error class="mt-1.5 text-[13px] text-bad"></p>
-                        <p x-show="noticeAt('pj')" x-text="noticeAt('pj')" role="status" class="mt-1.5 text-[13px] text-muted"></p>
                     </label>
                 </div>
             </section>
@@ -209,8 +196,6 @@
                 <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-4">
                     <dt class="text-muted">Ketupel</dt>
                     <dd x-text="form.ketupel ? person(Number(form.ketupel)).name : 'Belum ditunjuk'" :class="form.ketupel ? '' : 'text-muted'"></dd>
-                    <dt class="text-muted">PJ</dt>
-                    <dd x-text="form.pj ? person(Number(form.pj)).name : 'Belum ditunjuk'" :class="form.pj ? '' : 'text-muted'"></dd>
                 </dl>
 
                 <div class="mt-4 border-t border-line pt-4">

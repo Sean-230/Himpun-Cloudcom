@@ -25,7 +25,6 @@ class StoreProkerRequest extends FormRequest
             'hari_h' => ['required', 'date', 'after_or_equal:today'],
             'location' => ['nullable', 'string', 'max:120'],
             'ketupel_membership_id' => ['nullable', 'integer', 'exists:memberships,id'],
-            'pj_membership_id' => ['nullable', 'integer', 'exists:memberships,id'],
             'divisions' => ['required', 'array', 'min:1'],
             'divisions.*.name' => ['required', 'string', 'max:40'],
             'divisions.*.division_id' => ['nullable', 'integer', 'exists:divisions,id'],
@@ -83,7 +82,6 @@ class StoreProkerRequest extends FormRequest
 
                 // 2. Collect every role held by every membership_id in this proker.
                 $ketupelId = $this->filled('ketupel_membership_id') ? (int) $this->input('ketupel_membership_id') : null;
-                $pjId = $this->filled('pj_membership_id') ? (int) $this->input('pj_membership_id') : null;
 
                 $rolesByMember = [];
                 $addRole = function (?int $id, string $label) use (&$rolesByMember): void {
@@ -94,7 +92,6 @@ class StoreProkerRequest extends FormRequest
                 };
 
                 $addRole($ketupelId, 'Ketupel');
-                $addRole($pjId, 'PJ');
 
                 foreach ($divisions as $div) {
                     $divName = trim((string) $div['name']);
@@ -106,33 +103,25 @@ class StoreProkerRequest extends FormRequest
                     }
                 }
 
-                // 3. Enforce "Ketupel != PJ" and "one person, one role per proker".
+                // 3. Enforce "one person, one role per proker".
                 foreach ($rolesByMember as $id => $roles) {
                     if (count($roles) < 2) {
                         continue;
                     }
 
-                    if (in_array('Ketupel', $roles, true) && in_array('PJ', $roles, true)) {
-                        $validator->errors()->add('ketupel_membership_id', 'Ketupel dan PJ tidak boleh orang yang sama.');
-                    } elseif (in_array('Ketupel', $roles, true)) {
-                        $validator->errors()->add('ketupel_membership_id', 'Satu orang hanya boleh memegang satu peran di satu proker.');
-                    } elseif (in_array('PJ', $roles, true)) {
-                        $validator->errors()->add('pj_membership_id', 'Satu orang hanya boleh memegang satu peran di satu proker.');
-                    } else {
-                        $validator->errors()->add('people', 'Satu orang hanya boleh memegang satu peran di satu proker.');
-                    }
+                    $field = in_array('Ketupel', $roles, true) ? 'ketupel_membership_id' : 'people';
+                    $validator->errors()->add($field, 'Satu orang hanya boleh memegang satu peran di satu proker.');
                 }
 
                 if ($rolesByMember === []) {
                     return;
                 }
 
-                // 4. Ensure all assigned memberships belong to the active org/term and PJ is an HOD.
+                // 4. Ensure all assigned memberships belong to the active org/term.
                 $org = Organisation::first();
                 $term = $org ? Term::where('organisation_id', $org->id)->where('is_active', true)->first() : null;
 
-                $memberships = Membership::with('jobdesc')
-                    ->whereIn('id', array_keys($rolesByMember))
+                $memberships = Membership::whereIn('id', array_keys($rolesByMember))
                     ->get()
                     ->keyBy('id');
 
@@ -142,14 +131,6 @@ class StoreProkerRequest extends FormRequest
                             $validator->errors()->add('people', 'Anggota yang dipilih harus berasal dari periode aktif.');
                             break;
                         }
-                    }
-                }
-
-                if ($pjId !== null) {
-                    $pj = $memberships->get($pjId);
-                    $isHod = $pj && ($pj->jobdesc?->level === 'hod' || $pj->division_id === null);
-                    if (! $isHod) {
-                        $validator->errors()->add('pj_membership_id', 'Penanggung jawab (PJ) harus berasal dari HOD.');
                     }
                 }
             },

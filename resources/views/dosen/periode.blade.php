@@ -56,7 +56,7 @@
                 <progress class="mt-2 block h-1.5 w-full" max="{{ max($p['total'], 1) }}" value="{{ $p['done'] }}" aria-label="Progres {{ $proker->name }}"></progress>
             </summary>
 
-            <p class="mt-4 text-[13px]">Ketupel: {{ $names($role(ProkerAssignment::ROLE_KETUPEL)) }} · PJ: {{ $names($role(ProkerAssignment::ROLE_PJ)) }}</p>
+            <p class="mt-4 text-[13px]">Ketupel: {{ $names($role(ProkerAssignment::ROLE_KETUPEL)) }}</p>
 
             <h2 class="mt-4 text-sm font-semibold">Panitia dan jobdesc per divisi</h2>
             @forelse ($proker->divisions as $division)

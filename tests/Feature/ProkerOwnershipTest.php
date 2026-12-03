@@ -104,7 +104,7 @@ class ProkerOwnershipTest extends TestCase
         ProkerAssignment::create([
             'proker_id' => $this->proker->id,
             'membership_id' => $this->pjMember->id,
-            'role' => ProkerAssignment::ROLE_PJ,
+            'role' => ProkerAssignment::ROLE_KETUPEL,
         ]);
         $this->jobdesc = ProkerDivisionJobdesc::create([
             'proker_division_id' => $this->division->id,
@@ -419,7 +419,7 @@ class ProkerOwnershipTest extends TestCase
         $this->assertDatabaseHas('proker_assignments', [
             'proker_id' => $this->proker->id,
             'membership_id' => $this->pjMember->id,
-            'role' => ProkerAssignment::ROLE_PJ,
+            'role' => ProkerAssignment::ROLE_KETUPEL,
         ]);
     }
 

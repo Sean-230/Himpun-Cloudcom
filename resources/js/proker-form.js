@@ -8,7 +8,7 @@ const withIds = (list = []) => list.map((j) => ({ id: ++jobdescId, title: j.titl
 export default (members, divisionDefs) => ({
     members,
     divisions: divisionDefs.map((d) => ({ ...d, on: false, koor: [], anggota: [], jobdesc: withIds(d.jobdesc) })),
-    form: { name: '', type: 'new', previous: '', hariH: '', lokasi: '', ketupel: '', pj: '' },
+    form: { name: '', type: 'new', previous: '', hariH: '', lokasi: '', ketupel: '' },
     custom: '',
     done: false,
     tried: false,
@@ -27,16 +27,12 @@ export default (members, divisionDefs) => ({
     get ketupelId() {
         return this.form.ketupel ? Number(this.form.ketupel) : null;
     },
-    get pjId() {
-        return this.form.pj ? Number(this.form.pj) : null;
-    },
 
-    // One person, one role in a proker: Ketupel, PJ, or a single koordinator/anggota slot.
+    // One person, one role in a proker: Ketupel, or a single koordinator/anggota slot.
     // (Across different prokers a person may still hold several roles.)
     holds(id) {
         const roles = [];
         if (id === this.ketupelId) roles.push('Ketupel');
-        if (id === this.pjId) roles.push('PJ');
         for (const d of this.active) {
             if (d.koor.includes(id)) roles.push(`koordinator ${d.name}`);
             if (d.anggota.includes(id)) roles.push(`anggota ${d.name}`);
@@ -61,10 +57,8 @@ export default (members, divisionDefs) => ({
         for (const m of this.members) {
             const held = this.holds(m.id);
             if (held.length < 2) continue;
-            const key = held.includes('Ketupel') ? 'ketupel' : held.includes('PJ') ? 'pj' : 'people';
-            e[key] ??= held.includes('Ketupel') && held.includes('PJ')
-                ? 'Ketupel dan PJ tidak boleh orang yang sama.'
-                : `${m.name} memegang lebih dari satu peran (${held.join(', ')}). Satu orang hanya boleh satu peran di satu proker.`;
+            const key = held.includes('Ketupel') ? 'ketupel' : 'people';
+            e[key] ??= `${m.name} memegang lebih dari satu peran (${held.join(', ')}). Satu orang hanya boleh satu peran di satu proker.`;
         }
         return e;
     },
@@ -84,16 +78,12 @@ export default (members, divisionDefs) => ({
         return this.members.filter((m) => !div[list].includes(m.id));
     },
     // Give a person exactly one role: take them out of every other role in this proker and say so.
-    // target is 'ketupel', 'pj' or { div, list }.
+    // target is 'ketupel' or { div, list }.
     move(id, target) {
         const from = [];
         if (target !== 'ketupel' && this.ketupelId === id) {
             this.form.ketupel = '';
             from.push('Ketupel');
-        }
-        if (target !== 'pj' && this.pjId === id) {
-            this.form.pj = '';
-            from.push('PJ');
         }
         for (const d of this.divisions) {
             for (const list of ['koor', 'anggota']) {
@@ -105,13 +95,12 @@ export default (members, divisionDefs) => ({
             }
         }
         const role = (list, d) => `${list === 'koor' ? 'koordinator' : 'anggota'} ${d.name}`;
-        const to = target === 'ketupel' ? 'Ketupel' : target === 'pj' ? 'PJ' : role(target.list, target.div);
+        const to = target === 'ketupel' ? 'Ketupel' : role(target.list, target.div);
         const key = typeof target === 'string' ? target : target.div.name;
         this.notice = from.length ? { key, msg: `${this.person(id).name} dipindah dari ${from.join(' dan ')} ke ${to}.` } : null;
     },
     claim(kind) {
-        const id = kind === 'ketupel' ? this.ketupelId : this.pjId;
-        if (id) this.move(id, kind);
+        if (this.ketupelId) this.move(this.ketupelId, kind);
     },
     noticeAt(key) {
         return this.notice?.key === key ? this.notice.msg : '';

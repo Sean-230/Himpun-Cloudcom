@@ -44,10 +44,8 @@ class SeedDataTest extends TestCase
         $names = $this->names();
 
         foreach ($this->prokers() as $p) {
-            $this->assertNotSame($p['ketupel'], $p['pj'], "{$p['nama']}: Ketupel and PJ are one person");
-
-            // One person, one role per proker: Ketupel, PJ, or a single koordinator/anggota slot.
-            $everyone = array_filter([$p['ketupel'], $p['pj']]);
+            // One person, one role per proker: Ketupel, or a single koordinator/anggota slot.
+            $everyone = array_filter([$p['ketupel']]);
             foreach ($p['divisions'] as $d) {
                 $everyone = [...$everyone, ...$d['koor'], ...$d['anggota']];
             }

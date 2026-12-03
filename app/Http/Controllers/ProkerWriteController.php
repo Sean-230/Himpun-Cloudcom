@@ -105,16 +105,6 @@ class ProkerWriteController extends Controller
                 ]);
             }
 
-            $pjAssignment = null;
-            if (! empty($validated['pj_membership_id'])) {
-                $pjAssignment = ProkerAssignment::create([
-                    'proker_id' => $proker->id,
-                    'membership_id' => (int) $validated['pj_membership_id'],
-                    'role' => ProkerAssignment::ROLE_PJ,
-                    'reports_to_id' => $ketupelAssignment?->id,
-                ]);
-            }
-
             foreach ($validated['divisions'] as $divData) {
                 $prokerDivision = ProkerDivision::create([
                     'proker_id' => $proker->id,
@@ -129,7 +119,7 @@ class ProkerWriteController extends Controller
                         'membership_id' => (int) $koorMembershipId,
                         'proker_division_id' => $prokerDivision->id,
                         'role' => ProkerAssignment::ROLE_KOORDINATOR,
-                        'reports_to_id' => $pjAssignment?->id ?? $ketupelAssignment?->id,
+                        'reports_to_id' => $ketupelAssignment?->id,
                     ]);
                     $firstKoorAssignment ??= $koorAssignment;
                 }
@@ -140,7 +130,7 @@ class ProkerWriteController extends Controller
                         'membership_id' => (int) $memberMembershipId,
                         'proker_division_id' => $prokerDivision->id,
                         'role' => ProkerAssignment::ROLE_MEMBER,
-                        'reports_to_id' => $firstKoorAssignment?->id ?? $pjAssignment?->id ?? $ketupelAssignment?->id,
+                        'reports_to_id' => $firstKoorAssignment?->id ?? $ketupelAssignment?->id,
                     ]);
                 }
 

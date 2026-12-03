@@ -112,7 +112,6 @@ class ProkerCreateTest extends TestCase
             'hari_h' => now()->addWeeks(3)->toDateString(),
             'location' => 'Auditorium UC',
             'ketupel_membership_id' => $ctx['staffMemberships'][0]->id,
-            'pj_membership_id' => $ctx['hodMembership']->id,
             'divisions' => [
                 [
                     'name' => 'Tech',
@@ -162,13 +161,12 @@ class ProkerCreateTest extends TestCase
         $this->assertSame(ProkerStatus::PembentukanPanitia, $proker->status);
         $this->assertCount(1, $proker->divisions);
         $this->assertCount(2, $proker->divisions->first()->jobdescs);
-        $this->assertCount(4, $proker->assignments);
+        $this->assertCount(3, $proker->assignments);
 
-        // Verify strict reporting chain: Member -> Koordinator -> PJ -> Ketupel.
+        // Verify strict reporting chain: Member -> Koordinator -> Ketupel.
         $byRole = $proker->assignments->keyBy('role');
         $this->assertNull($byRole[ProkerAssignment::ROLE_KETUPEL]->reports_to_id);
-        $this->assertSame($byRole[ProkerAssignment::ROLE_KETUPEL]->id, $byRole[ProkerAssignment::ROLE_PJ]->reports_to_id);
-        $this->assertSame($byRole[ProkerAssignment::ROLE_PJ]->id, $byRole[ProkerAssignment::ROLE_KOORDINATOR]->reports_to_id);
+        $this->assertSame($byRole[ProkerAssignment::ROLE_KETUPEL]->id, $byRole[ProkerAssignment::ROLE_KOORDINATOR]->reports_to_id);
         $this->assertSame($byRole[ProkerAssignment::ROLE_KOORDINATOR]->id, $byRole[ProkerAssignment::ROLE_MEMBER]->reports_to_id);
     }
 
@@ -234,31 +232,6 @@ class ProkerCreateTest extends TestCase
         $this->actingAs($ctx['hodUser'])
             ->postJson('/proker', $this->validPayload($ctx, ['hari_h' => '2026-11-27']))
             ->assertCreated();
-    }
-
-    public function test_rejects_ketupel_equal_to_pj_and_non_hod_pj(): void
-    {
-        $ctx = $this->seedOrganisationContext();
-
-        // Ketupel == PJ (same HOD)
-        $this->actingAs($ctx['hodUser'])
-            ->postJson('/proker', $this->validPayload($ctx, [
-                'ketupel_membership_id' => $ctx['hodMembership']->id,
-                'pj_membership_id' => $ctx['hodMembership']->id,
-            ]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('ketupel_membership_id');
-
-        // PJ is not HOD
-        $this->actingAs($ctx['hodUser'])
-            ->postJson('/proker', $this->validPayload($ctx, [
-                'pj_membership_id' => $ctx['staffMemberships'][2]->id,
-                'divisions' => [
-                    ['name' => 'Tech', 'koor' => [], 'anggota' => [], 'jobdesc' => []],
-                ],
-            ]))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('pj_membership_id');
     }
 
     public function test_rejects_one_person_holding_two_roles_in_same_proker(): void

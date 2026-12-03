@@ -18,10 +18,10 @@ class ProkerAccess
             return true;
         }
 
-        // PJ dan Ketupel bisa edit proker yang mereka pegang
+        // Ketupel bisa edit proker yang dipegang
         return $proker->assignments()
             ->whereHas('membership', fn ($q) => $q->where('user_id', auth()->id()))
-            ->whereIn('role', [ProkerAssignment::ROLE_PJ, ProkerAssignment::ROLE_KETUPEL])
+            ->where('role', ProkerAssignment::ROLE_KETUPEL)
             ->exists();
     }
 
@@ -74,7 +74,6 @@ class ProkerAccess
 
         return match ($assignment->role) {
             ProkerAssignment::ROLE_KETUPEL => 'Ketupel',
-            ProkerAssignment::ROLE_PJ => 'PJ',
             ProkerAssignment::ROLE_KOORDINATOR => 'Koordinator '.($assignment->prokerDivision?->name ?? ''),
             ProkerAssignment::ROLE_MEMBER => 'Anggota '.($assignment->prokerDivision?->name ?? ''),
             default => '–',
@@ -88,17 +87,6 @@ class ProkerAccess
     {
         return $proker->assignments
             ->where('role', ProkerAssignment::ROLE_KETUPEL)
-            ->first()
-            ?->membership->user->name;
-    }
-
-    /**
-     * Get the PJ name for a proker.
-     */
-    public static function pjName(Proker $proker): ?string
-    {
-        return $proker->assignments
-            ->where('role', ProkerAssignment::ROLE_PJ)
             ->first()
             ?->membership->user->name;
     }
