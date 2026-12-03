@@ -10,7 +10,7 @@ Points are relative effort (1 = small, 5 = a solid chunk of work), not hours.
 |---|---|---|---|
 | Theme | Auth, `/register`, Dosen Pembina 2-Tab Dashboard & HOD/PJ Dashboards | Database overhaul, Proker creation, Supabase, CI/CD & AI | Division requests, proker list & detail, student proker summary |
 | Already merged / built | ~17 pts merged on `main` (`7ed1137`) | 6 pts built on `Sean` (2.1 schema + Supabase DB live) | ~3 pts drafted on `origin/dzaky` (`e847c4d`) |
-| **Remaining points** | **20** | **16** *(22 total incl. 2.1)* | **20** |
+| **Remaining points** | **20** | **7** | **20** |
 | Why this person | Owns identity, `/register`, terms/divisions/members & dashboards | Owns proker schema/create, Supabase/CI & AI | Owns division requests, `ProkerAccess` & proker detail |
 
 ## 🤖 Mandatory Rules for AI Coding Agents (BB, Sean & Dzacky)
@@ -72,7 +72,7 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 
 ---
 
-## Part 2: Sean — Database Overhaul, Proker Creation, Supabase, AI & Delivery (16 remaining pts · 22 total)
+## Part 2: Sean — Database Overhaul, Proker Creation, Supabase, AI & Delivery (7 remaining pts)
 
 **Done on `Sean` branch (verified live on Supabase `himpun` schema):**
 - [x] **2.1 Database Overhaul, Proker Models & `ProkerStatus` Enum (6 pts):**
@@ -82,7 +82,7 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 
 **Remaining features:**
 - [x] **2.2 Create Proker Backend & Routes (4 pts · *built on `Sean` branch*):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController` + `StoreProkerRequest` inside a DB transaction enforcing: 1 person 1 role per proker, Ketupel ≠ PJ, PJ must be HOD, unique divisions, valid jobdesc titles & integer targets, Hari-H ≥ today, `repeat` requires `previous_proker_id` (422 on every violation).
-- [ ] **2.3 Create Proker Form *(done)* & `ProkerSeeder` (1 pt remaining):** `create.blade.php` & `proker-form.js` wired to live DB members, past prokers & `POST /proker`; remaining: write `ProkerSeeder` seeding the 7 baseline prokers (with divisions, assignments, jobdescs, meetings).
+- [x] **2.3 Create Proker Form & `ProkerSeeder`:** `create.blade.php` & `proker-form.js` wired to live DB members, past prokers & `POST /proker`; `ProkerSeeder` seeds the 7 baseline prokers (with divisions, assignments, jobdescs, meetings); tested on SQLite, not yet run on Supabase.
 - [x] **2.4 Create-Flow Tests & `Asia/Jakarta` Timezone (2 pts · *built on `Sean` branch*):** `ProkerCreateTest` (8/8 passing covering every 422 rule & WIB `Carbon::setTestNow`), `tests/js/proker-form.test.mjs` green (39/39), `'timezone' => 'Asia/Jakarta'` in `config/app.php`.
 - [ ] **2.5 CI/CD Overhaul for Supabase/Postgres (3 pts):** Overhaul `.github/workflows/deploy.yaml` (`postgres:16` service + `pgsql` ext, `npm ci`, JS tests + `pint --test`, `permissions: contents: read`, SSH key auth, zero-downtime `vendor`/`build` swap).
 - [ ] **2.6 AI Integration (3 pts):** Own and implement Himpun's AI feature(s) (`app/Services/Ai/**`, `routes/ai.php`, UI & tests; exact scope TBD).

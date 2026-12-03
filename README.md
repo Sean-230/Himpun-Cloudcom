@@ -198,7 +198,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
     - *Tab 2 (Daftar Mahasiswa):* Master directory across periods with student detail summary (jobdescs + active/past prokers via `ProkerAccess::summaryForUser()`), **Reset Password** (clears `password` & `activated_at` so student re-registers), and **Smart Delete** (hard delete if no proker history; soft delete if has history)
   - [ ] **Live HOD & PJ Dashboards (4 pts):** Move `/dashboard` off `DummyData`, fix empty-DB divide-by-zero & past Hari-H labels, fold/retire duplicate static `/admin`, add dashboard tests
 
-### 2. Sean — Database Overhaul, Proker Creation, Supabase, AI & Delivery *(8 pts remaining)*
+### 2. Sean — Database Overhaul, Proker Creation, Supabase, AI & Delivery *(7 pts remaining)*
 - **Done on `Sean` branch (verified live on Supabase `himpun` schema):**
   - [x] **Proker & Dosen Pembina Database Overhaul (6 pts):**
     - Migrations `2026_12_01_200000`–`200200` (`proker_division_jobdescs`, `proker_meetings`, `prokers.location`, `UNIQUE(proker_id, membership_id)`, `UNIQUE(proker_id, name)`, `users.password` nullable + `activated_at` + `deleted_at`, `organisations.advisor_user_id`, term-scoped `divisions.term_id` & `jobdescs.term_id`, Postgres FK indexes)
@@ -207,7 +207,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
   - [x] **Create Proker Routes, Backend & Form Wiring (6 pts):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController`, `StoreProkerRequest` (DB transaction, 1 person 1 role, Ketupel ≠ PJ, PJ must be HOD, unique divisions, valid jobdescs, Hari-H ≥ today, repeat link), wired `/proker/baru` to live DB members/past prokers + server error banner
   - [x] **Create-Flow Tests & WIB Timezone (2 pts):** `config/app.php` set to `Asia/Jakarta`, `ProkerCreateTest` (8/8 passing incl. `Carbon::setTestNow` WIB check), JS tests 39/39 passing, Vite build & Pint clean
 - **Remaining features:**
-  - [ ] **`ProkerSeeder` (1 pt):** Seed the 7 baseline prokers (with divisions, assignments, jobdescs, meetings) into Supabase
+  - [x] **`ProkerSeeder` (1 pt):** Seeds the 7 baseline prokers (with divisions, assignments, jobdescs, meetings); tested on SQLite, not yet run on Supabase
   - [ ] **CI/CD Overhaul for Supabase/Postgres (3 pts):** Fix `deploy.yaml` (`postgres:16`, `pgsql` ext, `npm ci`, JS tests + Pint, `contents: read`, SSH key, zero-downtime swap)
   - [ ] **AI Integration (3 pts):** Build and integrate Himpun's AI feature(s) (scope & provider to be finalized)
   - [ ] **Docs & Final Cleanup (1 pt):** `docs/DEPLOY.md`, keep `README.md` current, delete `welcome.blade.php`, and closing PR deleting `DummyData.php`
@@ -254,7 +254,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Admin console** (`/admin`) | 🟡 Integrated in `layouts.app` with `role:hod`, still hardcoded JS data | BB |
 | **Dashboards** (HOD & PJ views) | 🟡 Prototype on dummy data | BB |
 | **Proker models, migrations & `ProkerStatus`** | 🟢 Built on `Sean` branch (ready for PR 2.1) | Sean |
-| **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟡 Prototype: rules only in JavaScript, nothing saved | Sean |
+| **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟢 Saved to the database with server rules; `ProkerSeeder` not yet run on Supabase | Sean |
 | **Jobdesc targets & weekly meetings** | 🟡 Tables & models built on `Sean`; screens still on dummy data | Sean (tables), Dzacky (screens) |
 | **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟡 Prototype on dummy data | Dzacky |
 | **Division requests** (koordinator to koordinator) | 🟡 Schema/model/policy drafted on `dzaky`; UI still on session | Dzacky |

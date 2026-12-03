@@ -5,7 +5,7 @@
 use App\Http\Controllers\ProkerWriteController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('role:hod')->group(function () {
+Route::middleware(['auth', 'role:hod'])->group(function () {
     Route::get('/proker/baru', [ProkerWriteController::class, 'create'])->name('proker.create');
     Route::post('/proker', [ProkerWriteController::class, 'store'])->name('proker.store');
 });

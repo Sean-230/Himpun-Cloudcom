@@ -63,7 +63,7 @@ Route::post('/logout', function (Request $request) {
 })->middleware('auth')->name('logout');
 
 // --- ADMIN CONSOLE & ORGANISATION MASTER DATA ---
-Route::middleware('role:hod')->group(function () {
+Route::middleware(['auth', 'role:hod'])->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/', fn () => view('admin.adminDasboard'))->name('dashboard');
     });

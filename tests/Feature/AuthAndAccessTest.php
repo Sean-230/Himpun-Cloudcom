@@ -51,6 +51,13 @@ class AuthAndAccessTest extends TestCase
         $this->get('/divisi')->assertStatus(403);
     }
 
+    public function test_guests_are_redirected_to_login_from_protected_pages(): void
+    {
+        foreach (['/dashboard', '/proker/baru', '/request-divisi', '/anggota'] as $uri) {
+            $this->get($uri)->assertRedirect(route('login'));
+        }
+    }
+
     public function test_security_headers_are_attached(): void
     {
         $response = $this->get('/login');

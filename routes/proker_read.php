@@ -46,5 +46,6 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('/proker/{proker}/jobdesc/{jobdesc}', [\App\Http\Controllers\ProkerDetailController::class, 'destroyJobdesc'])->name('proker.jobdesc.destroy');
         Route::post('/proker/{proker}/meeting', [\App\Http\Controllers\ProkerDetailController::class, 'storeMeeting'])->name('proker.meeting.store');
         Route::delete('/proker/{proker}/meeting/{meeting}', [\App\Http\Controllers\ProkerDetailController::class, 'destroyMeeting'])->name('proker.meeting.destroy');
+        Route::patch('/proker/{proker}/status', [\App\Http\Controllers\ProkerStatusController::class, 'update'])->name('proker.status.update');
     });
 });

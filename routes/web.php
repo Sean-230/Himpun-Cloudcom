@@ -15,7 +15,7 @@ Route::get('/dashboard', function () {
         'pj' => view('dashboard-pj', ['prokers' => Access::listFor($me)]),
         default => redirect()->route('proker.index'),
     };
-})->name('dashboard');
+})->middleware('auth')->name('dashboard');
 
 require __DIR__.'/proker_write.php';
 require __DIR__.'/proker_read.php';

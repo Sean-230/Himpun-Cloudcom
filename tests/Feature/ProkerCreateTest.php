@@ -131,8 +131,8 @@ class ProkerCreateTest extends TestCase
     {
         $ctx = $this->seedOrganisationContext();
 
-        $this->withoutVite()->get('/proker/baru')->assertForbidden();
-        $this->postJson('/proker', $this->validPayload($ctx))->assertForbidden();
+        $this->withoutVite()->get('/proker/baru')->assertRedirect(route('login'));
+        $this->postJson('/proker', $this->validPayload($ctx))->assertUnauthorized();
 
         $this->actingAs($ctx['staffUser'])->withoutVite()->get('/proker/baru')->assertForbidden();
         $this->actingAs($ctx['staffUser'])->postJson('/proker', $this->validPayload($ctx))->assertForbidden();
