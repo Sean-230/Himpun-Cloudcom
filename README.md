@@ -69,7 +69,7 @@ Himpun's initial phase models the standing structure of **Student Union IMT** (I
 ## 🎯 How Work Programs (Proker) Work
 
 > [!NOTE]
-> This section describes how the organisation works. Not in the app yet: Disband, ratification by the Dosen Pembina, Oprec, task sign-offs and approval chains. Today only the HOD changes a proker's status.
+> This section describes how the organisation works. Not in the app yet: Disband, ratification by the Dosen Pembina, Oprec for people without an account, task sign-offs and approval chains. Today only the HOD changes a proker's status.
 
 Beyond standing daily operations, the lifeblood of a student union lies in **Work Programs (Program Kerja / Proker)** — large events, workshops, hackathons, and campaigns. Each Proker operates with its own lifecycle, project-based committee structure, and staffing pipeline.
 
@@ -264,7 +264,10 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Division requests** (koordinator to koordinator) | 🟢 Database-backed, with feature tests | Dzacky |
 | **AI integration** (proker progress summary) | 🟡 Tried locally with a real Gemini key; set `GEMINI_API_KEY` on the server and check it there | Sean |
 | **Budget** (`/anggaran`) | 🟢 Rencana & realisasi per proker; HOD and Ketupel write, Koordinator and Dosen read. No receipt uploads or approvals yet | Sean |
-| **Oprec, Pulse, Approvals, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
+| **My account** (`/akun`) | 🟢 Everyone previews their own details, memberships and prokers | Sean |
+| **Oprec** (`/oprec`) | 🟢 HOD opens vacancies, reviews applicants and adds members; members apply. No public page for non-members yet | Sean |
+| **Internship** (`/internship`, name can be changed, e.g. Pulse) | 🟢 HOD manages interns, mentors, score and status. No attendance yet | Sean |
+| **Approvals, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 
 ---
 
@@ -313,20 +316,20 @@ erDiagram
 | Table | Key Columns & Constraints | Model Status | Owner (Jobdesc) |
 |---|---|---|---|
 | **`users`** | `id`, `name`, `email` (unique), `nim` (unique, nullable), `phone` (nullable), `password` (nullable until `/register`), `activated_at`?, `deleted_at`? (soft delete) | ✅ `User` | **BB** *(auth & `/register` 1.1–1.4)* |
-| **`organisations`** | `id`, `name`, `slug` (unique), `type` (`himpunan`/`bem`/`mentoring`/`bpm`/`ukm`), `faculty`, `advisor_user_id`? (FK → `users`, Dosen Pembina) | ✅ `Organisation` | **BB** *(Dosen Pembina 1.1 / 1.4)* |
+| **`organisations`** | `id`, `name`, `slug` (unique), `type` (`himpunan`/`bem`/`mentoring`/`bpm`/`ukm`), `faculty`, `advisor_user_id`? (FK → `users`, Dosen Pembina), `internship_name`? | ✅ `Organisation` | **BB** *(Dosen Pembina 1.1 / 1.4)* |
 | **`terms`** | `id`, `organisation_id` (FK), `name` (`25/26`, `26/27`, ...), `starts_on`, `ends_on`, `is_active` | ✅ `Term` | **BB** *(Tab 1 Periode 1.4)* |
 | **`divisions`** | `id`, `organisation_id` (FK), `term_id` (FK), `name` · `UNIQUE(organisation_id, term_id, name)` | ✅ `Division` | **BB** *(per-term divisions 1.4)* |
 | **`jobdescs`** | `id`, `organisation_id` (FK), `term_id` (FK), `division_id`? (null for HOD; default 6 HOD titles), `title`, `description`, `level` | ✅ `Jobdesc` | **BB** *(per-term HOD/divisi 1.4)* |
 | **`memberships`** | `id`, `user_id`, `organisation_id`, `term_id`, `division_id`?, `jobdesc_id`?, `status` · `UNIQUE(user_id, organisation_id, term_id)` | ✅ `Membership` | **BB** *(Tab 1 & Tab 2 1.4)* |
-| **`interns`** | `id`, `membership_id` (unique FK), `mentor_membership_id` (FK), `cohort`, `score`, `status` | ⚪ No model yet | Unassigned *(Pulse)* |
+| **`interns`** | `id`, `membership_id` (unique FK), `mentor_membership_id` (FK), `cohort`, `score`, `status` | ✅ `Intern` | **Sean** *(Internship)* |
 | **`prokers`** | `id`, `organisation_id`, `term_id`, `previous_proker_id` (self-FK), `name`, `type` (`repeat`/`new`), `status` (`ProkerStatus`), `description`, `starts_on`, `ends_on`, `location` | ✅ `Proker` *(on `Sean`)* | **Sean** (2.1–2.4) |
 | **`proker_divisions`** | `id`, `proker_id` (FK), `division_id` (nullable FK), `name` · `UNIQUE(proker_id, name)` | ✅ `ProkerDivision` *(on `Sean`)* | **Sean** (2.1–2.4) |
 | **`proker_assignments`** | `id`, `proker_id` (FK), `membership_id` (FK), `proker_division_id` (nullable FK), `role`, `reports_to_id` (self-FK) · `UNIQUE(proker_id, membership_id)` | ✅ `ProkerAssignment` *(on `Sean`)* | **Sean** (2.1–2.4) |
 | **`proker_division_jobdescs`** | `id`, `proker_division_id` (FK cascade), `title` (120), `days_before` (int, negative = after Hari-H), `done` (bool) | ✅ `ProkerDivisionJobdesc` *(on `Sean`)* | **Sean** (2.1) · *UI by Dzacky (3.5)* |
 | **`proker_meetings`** | `id`, `proker_id` (FK cascade), `scope` (`pleno`/`koor`/`division`), `proker_division_id` (nullable FK), `weekday` (0–6), `starts_at` (time), `place` | ✅ `ProkerMeeting` *(on `Sean`)* | **Sean** (2.1) · *UI by Dzacky (3.5)* |
 | **`budget_entries`** | `id`, `proker_id`, `proker_division_id`?, `kind` (`planned`/`actual`), `type` (`income`/`expense`), `category`, `description`, `amount`, `entry_date`, `receipt_path`, `recorded_by` | ✅ `BudgetEntry` | **Sean** *(Anggaran)* |
-| **`oprec_vacancies`** | `id`, `proker_id`, `proker_division_id`?, `title`, `quota`, `requirements`, `opens_at`, `closes_at`, `status` | ⚪ No model yet | Unassigned *(Oprec)* |
-| **`oprec_applicants`** | `id`, `oprec_vacancy_id`, `user_id`, `status`, `notes`, `proker_assignment_id`? · `UNIQUE(oprec_vacancy_id, user_id)` | ⚪ No model yet | Unassigned *(Oprec)* |
+| **`oprec_vacancies`** | `id`, `proker_id`, `proker_division_id`?, `title`, `quota`, `requirements`, `opens_at`, `closes_at`, `status` | ✅ `OprecVacancy` | **Sean** *(Oprec)* |
+| **`oprec_applicants`** | `id`, `oprec_vacancy_id`, `user_id`, `status`, `notes`, `proker_assignment_id`? · `UNIQUE(oprec_vacancy_id, user_id)` | ✅ `OprecApplicant` | **Sean** *(Oprec)* |
 | **`tasks`** | `id`, `proker_id`, `proker_division_id`?, `created_by`?, `title`, `description`, `due_on`, `priority`, `status` | ⚪ No model yet | Unassigned *(Tasks)* |
 | **`task_assignees`** | `task_id` (FK), `proker_assignment_id` (FK) · `PRIMARY(task_id, proker_assignment_id)` | ⚪ Pivot table | Unassigned *(Tasks)* |
 | **`approvals`** | `id`, `approvable` (morphs), `step`, `required_role`, `status`, `acted_by`?, `acted_at`, `note` | ⚪ No model yet | Unassigned *(Approvals)* |

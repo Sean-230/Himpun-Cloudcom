@@ -17,7 +17,13 @@ class Organisation extends Model
         'type',
         'faculty',
         'advisor_user_id',
+        'internship_name',
     ];
+
+    public function internshipName(): string
+    {
+        return $this->internship_name ?: 'Internship';
+    }
 
     public function advisor(): BelongsTo
     {

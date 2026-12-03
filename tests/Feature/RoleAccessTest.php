@@ -201,10 +201,10 @@ class RoleAccessTest extends TestCase
 
     public function test_the_menu_follows_the_role(): void
     {
-        // "Oprec" and "Dokumen" are menu items only the HOD has
+        // "Dokumen" is a menu item only the HOD has; Oprec is for every member.
         $this->actAs('Clarissa Tan')->get('/proker')->assertSee('Request divisi')->assertSee('Oprec')->assertSee('Dokumen');
-        $this->actAs('Felicia Hartono')->get('/proker')->assertSee('Request divisi')->assertSee('Proker saya')->assertDontSee('Oprec');
-        $this->actAs('Timothy Lee')->get('/proker')->assertSee('Proker saya')->assertDontSee('Request divisi')->assertDontSee('Oprec');
+        $this->actAs('Felicia Hartono')->get('/proker')->assertSee('Request divisi')->assertSee('Proker saya')->assertSee('Oprec')->assertDontSee('Dokumen');
+        $this->actAs('Timothy Lee')->get('/proker')->assertSee('Proker saya')->assertSee('Akun saya')->assertDontSee('Request divisi')->assertDontSee('Dokumen');
     }
 
     public function test_a_forbidden_page_explains_itself_and_points_home(): void
