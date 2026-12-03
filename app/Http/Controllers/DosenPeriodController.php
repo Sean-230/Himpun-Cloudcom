@@ -70,7 +70,7 @@ class DosenPeriodController extends Controller
 
         $prokers = Proker::where('organisation_id', $org->id)
             ->where('term_id', $term->id)
-            ->with(['divisions.jobdescs', 'assignments.membership.user'])
+            ->with(['divisions.jobdescs', 'assignments.membership.user', 'budgetEntries'])
             ->orderBy('starts_on')
             ->orderBy('id')
             ->get();

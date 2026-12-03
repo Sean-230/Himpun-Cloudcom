@@ -79,4 +79,9 @@ class Proker extends Model
     {
         return $this->hasManyThrough(ProkerDivisionJobdesc::class, ProkerDivision::class);
     }
+
+    public function budgetEntries(): HasMany
+    {
+        return $this->hasMany(BudgetEntry::class);
+    }
 }

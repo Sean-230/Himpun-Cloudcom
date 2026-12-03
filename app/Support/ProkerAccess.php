@@ -6,6 +6,7 @@ use App\Enums\ProkerStatus;
 use App\Models\Proker;
 use App\Models\ProkerAssignment;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProkerAccess
 {
@@ -38,6 +39,24 @@ class ProkerAccess
         return $proker->assignments()
             ->whereHas('membership', fn ($q) => $q->where('user_id', auth()->id()))
             ->exists();
+    }
+
+    /** Budgets are read by HOD, and by the proker's Ketupel and Koordinators. */
+    public static function canSeeBudget(array $me, Proker $proker): bool
+    {
+        return $me['role'] === 'hod' || self::budgetProkers($me)->whereKey($proker->id)->exists();
+    }
+
+    /** Prokers whose budget this user may read. HOD gets the active period's. */
+    public static function budgetProkers(array $me): Builder
+    {
+        if ($me['role'] === 'hod') {
+            return Proker::whereHas('term', fn ($q) => $q->where('is_active', true));
+        }
+
+        return Proker::whereHas('assignments', fn ($q) => $q
+            ->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_KOORDINATOR])
+            ->whereHas('membership', fn ($m) => $m->where('user_id', $me['id'])));
     }
 
     /**

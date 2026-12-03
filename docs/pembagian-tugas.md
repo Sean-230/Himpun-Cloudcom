@@ -90,6 +90,11 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 
 ---
 
+**Added outside the point split:**
+- [x] **Anggaran (budget):** `routes/budget.php`, `BudgetController`, `BudgetEntry`, `resources/views/budget/**`, `BudgetTest`. HOD and the proker's Ketupel write; its Koordinators and the Dosen Pembina read.
+
+---
+
 ## Part 3: Dzacky — Division Requests, Proker List & Proker Detail (0 remaining pts)
 
 **Drafted on `origin/dzaky` (`e847c4d`):**

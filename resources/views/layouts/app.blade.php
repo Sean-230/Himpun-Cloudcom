@@ -11,6 +11,12 @@
     // Pending requests addressed to the logged-in user (0 for guests).
     $pendingReqCount = \App\Models\DivisionRequest::pendingCountFor($me);
 
+    // A Ketupel or Koordinator sees Anggaran too, whatever their standing role is.
+    $budgetRoles = ['hod'];
+    if (in_array($me['role'], ['koor', 'anggota'], true) && \App\Support\ProkerAccess::budgetProkers($me)->exists()) {
+        $budgetRoles[] = $me['role'];
+    }
+
     // [label, icon, href, count, roles allowed to see it]
     $nav = collect([
         ['Periode', 'grid', route('dosen.index'), null, ['dosen']],
@@ -20,8 +26,8 @@
         ['Anggota', 'users', route('members.index'), null, ['hod']],
         ['Divisi & jobdesc', 'grid', route('divisions.index'), null, ['hod']],
         ['Request divisi', 'megaphone', route('request.index'), $pendingReqCount ?: null, ['hod', 'koor']],
-        ['Persetujuan', 'check', '#', 5, ['hod']],
-        ['Anggaran', 'wallet', '#', null, ['hod']],
+        ['Persetujuan', 'check', '#', null, ['hod']],
+        ['Anggaran', 'wallet', route('budget.index'), null, $budgetRoles],
         ['Oprec', 'megaphone', '#', null, ['hod']],
         ['Pulse', 'sparkle', '#', null, ['hod']],
         ['Dokumen', 'file', '#', null, ['hod']],
