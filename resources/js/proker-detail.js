@@ -3,107 +3,149 @@ import { addDays, fmtLong, fmtShort, targetLabel } from './dates.js';
 
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Senin first
-let nextId = 1000;
 
-export default (proker, { today = new Date().toLocaleDateString('en-CA'), canEdit = true } = {}) => ({
+export default (proker, { today = new Date().toLocaleDateString('en-CA'), canEdit = true, members = [] } = {}) => ({
     proker,
     today,
-    canEdit, // only the HOD edits; the server decides, this just keeps the controls honest
+    canEdit,
+    members,
     weekdays: WEEK.map((day) => ({ day, name: DAYS[day] })),
-    divisions: proker.divisions.map((d) => ({ ...d, jobdesc: d.jobdesc.map((j) => ({ id: ++nextId, ...j })) })),
-    rapat: proker.rapat.map((r) => ({ ...r })),
+    divisions: proker.divisions.map((d) => ({ 
+        ...d, 
+        assignments: d.assignments || [],
+        jobdescs: (d.jobdescs || []).map((j) => ({ ...j })) 
+    })),
+    rapat: (proker.meetings || []).map((r) => ({ ...r, time: r.starts_at?.slice(0, 5) })),
     jobdescDraft: Object.fromEntries(proker.divisions.map((d) => [d.name, { title: '', h: 7 }])),
     jobdescError: {},
-    rapatDraft: { scope: 'pleno', day: '4', time: '19:00', place: '' },
+    rapatDraft: { scope: 'pleno', day: '1', time: '19:00', place: '' },
     rapatError: '',
+    addKoor: '',
+    addMember: '',
+    saving: false,
+    savedAt: null,
 
-    targetLabel,
-    fmtShort,
-    fmtLong,
-    dateFor(h) {
-        return addDays(this.proker.hariH, -h);
+    async api(path, { method = 'POST', body = null } = {}) {
+        this.saving = true;
+        try {
+            const res = await fetch(`/proker/${this.proker.id}${path}`, {
+                method,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json',
+                },
+                body: body ? JSON.stringify(body) : null,
+            });
+            if (!res.ok) throw await res.json();
+            this.savedAt = new Date();
+            return await res.json();
+        } catch (e) {
+            alert(e.message || 'Gagal menyimpan.');
+            throw e;
+        } finally {
+            this.saving = false;
+        }
     },
-    // Done, overdue (target date passed and not done) or still to do.
+
+    targetDate(h) {
+        return this.proker.starts_on && Number.isInteger(h) ? fmtShort(addDays(this.proker.starts_on.slice(0, 10), -h)) : '';
+    },
+    dateFor(h) {
+        return addDays(this.proker.starts_on.slice(0, 10), -h);
+    },
     status(j) {
         if (j.done) return 'Selesai';
-        return this.dateFor(j.h) < this.today ? 'Terlambat' : 'Belum';
+        return this.dateFor(j.days_before) < this.today ? 'Terlambat' : 'Belum';
     },
     progress(div) {
-        const done = div.jobdesc.filter((j) => j.done).length;
-        const total = div.jobdesc.length;
+        const done = div.jobdescs.filter((j) => j.done).length;
+        const total = div.jobdescs.length;
         return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
     },
     get totals() {
-        const all = this.divisions.flatMap((d) => d.jobdesc);
+        const all = this.divisions.flatMap((d) => d.jobdescs);
         return {
             done: all.filter((j) => j.done).length,
             total: all.length,
             overdue: all.filter((j) => this.status(j) === 'Terlambat').length,
-            koor: this.divisions.reduce((n, d) => n + d.koor.length, 0),
-            anggota: this.divisions.reduce((n, d) => n + d.anggota.length, 0),
+            koor: this.divisions.reduce((n, d) => n + d.assignments.filter(a => a.role === 'koordinator').length, 0),
+            anggota: this.divisions.reduce((n, d) => n + d.assignments.filter(a => a.role === 'member').length, 0),
         };
     },
     get daysLeft() {
-        return Math.round((new Date(`${this.proker.hariH}T00:00:00`) - new Date(`${this.today}T00:00:00`)) / 86400000);
+        return Math.round((new Date(`${this.proker.starts_on.slice(0, 10)}T00:00:00`) - new Date(`${this.today}T00:00:00`)) / 86400000);
     },
 
-    addJobdesc(div) {
-        if (!this.canEdit) return;
+    async addJobdesc(div) {
         const draft = this.jobdescDraft[div.name];
-        const title = draft.title.trim();
-        if (!title) {
-            this.jobdescError[div.name] = 'Tulis dulu apa yang harus dikerjakan.';
-            return;
-        }
-        if (!Number.isInteger(draft.h)) {
-            this.jobdescError[div.name] = 'Target harus berupa angka (hari sebelum Hari-H).';
-            return;
-        }
-        this.jobdescError[div.name] = '';
-        div.jobdesc.push({ id: ++nextId, title, h: draft.h, done: false });
-        div.jobdesc.sort((a, b) => b.h - a.h); // earliest target first
+        if (!draft.title.trim()) return;
+        const data = await this.api(`/division/${div.id}/jobdesc`, { body: { title: draft.title, days_before: draft.h } });
+        div.jobdescs.push(data);
+        div.jobdescs.sort((a, b) => b.days_before - a.days_before);
         draft.title = '';
     },
-    removeJobdesc(div, id) {
-        if (!this.canEdit) return;
-        div.jobdesc = div.jobdesc.filter((j) => j.id !== id);
+    async toggleJobdesc(j) {
+        await this.api(`/jobdesc/${j.id}`, { body: { done: j.done } });
+    },
+    async removeJobdesc(div, id) {
+        await this.api(`/jobdesc/${id}`, { method: 'DELETE' });
+        div.jobdescs = div.jobdescs.filter((j) => j.id !== id);
     },
 
     scopeLabel(scope) {
         if (scope === 'pleno') return 'Rapat Pleno (semua panitia)';
         if (scope === 'koor') return 'Rapat Koordinator dan HOD/PJ';
-        return `Rapat divisi ${scope.replace('div:', '')}`;
+        const d = this.divisions.find(d => d.id == scope || `div:${d.name}` === scope);
+        return d ? `Rapat divisi ${d.name}` : scope;
     },
-    addRapat() {
-        if (!this.canEdit) return;
+    async addRapat() {
         const d = this.rapatDraft;
-        const day = Number(d.day);
-        if (!d.time) {
-            this.rapatError = 'Jam rapat wajib diisi.';
-            return;
-        }
-        if (this.rapat.some((r) => r.scope === d.scope && r.day === day && r.time === d.time)) {
-            this.rapatError = 'Jadwal rapat yang sama sudah ada.';
-            return;
-        }
-        this.rapatError = '';
-        this.rapat.push({ id: ++nextId, scope: d.scope, day, time: d.time, place: d.place.trim() });
-        this.rapat.sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day) || a.time.localeCompare(b.time));
+        const body = { 
+            scope: d.scope.startsWith('div:') ? 'division' : d.scope,
+            proker_division_id: d.scope.startsWith('div:') ? d.scope.split(':')[1] : null,
+            weekday: Number(d.day),
+            starts_at: d.time,
+            place: d.place.trim()
+        };
+        const data = await this.api('/meeting', { body });
+        this.rapat.push({ ...data, time: data.starts_at.slice(0, 5) });
+        this.rapat.sort((a, b) => WEEK.indexOf(a.weekday) - WEEK.indexOf(b.weekday) || a.time.localeCompare(b.time));
     },
-    removeRapat(id) {
-        if (!this.canEdit) return;
+    async removeRapat(id) {
+        await this.api(`/meeting/${id}`, { method: 'DELETE' });
         this.rapat = this.rapat.filter((r) => r.id !== id);
     },
-    // Every meeting date from today up to Hari-H, soonest first.
     get meetings() {
         const out = [];
-        for (let date = this.today; date <= this.proker.hariH; date = addDays(date, 1)) {
-            const day = new Date(`${date}T00:00:00`).getDay();
-            for (const r of this.rapat) if (r.day === day) out.push({ date, ...r });
+        const hariH = new Date(`${this.proker.starts_on.slice(0, 10)}T00:00:00`);
+        const today = new Date(`${this.today}T00:00:00`);
+        for (let d = new Date(today); d <= hariH; d = addDays(d.toISOString().slice(0, 10), 1)) {
+            const day = d.getDay();
+            for (const r of this.rapat) if (r.weekday === day) out.push({ date: d.toISOString().slice(0, 10), ...r });
         }
         return out.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
     },
     dayName(day) {
         return DAYS[day];
     },
+    async saveAssignments(div) {
+        await this.api('/assignments', {
+            body: {
+                division_id: div.id,
+                assignments: div.assignments.map(a => ({ membership_id: a.membership_id, role: a.role }))
+            }
+        });
+        window.location.reload();
+    },
+    addAssignment(div, role, membershipId) {
+        if (!membershipId) return;
+        const person = this.members.find(m => m.id == membershipId);
+        if (!person) return;
+        if (div.assignments.find(a => a.membership_id == membershipId && a.role === role)) return;
+        div.assignments.push({ id: 'new-' + Date.now(), membership_id: membershipId, role, membership: { user: { name: person.name } } });
+    },
+    removeAssignment(div, id) {
+        div.assignments = div.assignments.filter(a => a.id !== id);
+    }
 });
