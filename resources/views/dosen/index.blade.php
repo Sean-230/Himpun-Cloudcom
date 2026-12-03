@@ -85,7 +85,7 @@
                 <input id="periode-ends" type="date" name="ends_on" required value="{{ old('ends_on') }}" class="mt-1 h-9 w-full rounded-lg border border-line px-3 text-sm">
             </div>
             <div>
-                <label for="periode-copy" class="block text-[13px] text-muted">Salin divisi dari (opsional)</label>
+                <label for="periode-copy" class="block text-[13px] text-muted">Salin divisi dan jabatan dari (opsional)</label>
                 <select id="periode-copy" name="copy_from" class="mt-1 h-9 w-full rounded-lg border border-line px-3 text-sm">
                     <option value="">Tidak disalin</option>
                     @foreach ($terms as $term)

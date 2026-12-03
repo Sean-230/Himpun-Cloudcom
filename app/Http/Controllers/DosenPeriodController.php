@@ -128,6 +128,22 @@ class DosenPeriodController extends Controller
             }
 
             if ($source) {
+                // Extra titles without a division; the six defaults above are not repeated.
+                $defaults = array_map('mb_strtolower', Jobdesc::DEFAULT_HOD_TITLES);
+                $extras = Jobdesc::where('term_id', $source->id)->whereNull('division_id')->orderBy('id')->get()
+                    ->reject(fn (Jobdesc $job) => in_array(mb_strtolower($job->title), $defaults, true));
+
+                foreach ($extras as $job) {
+                    Jobdesc::create([
+                        'organisation_id' => $org->id,
+                        'term_id' => $term->id,
+                        'division_id' => null,
+                        'title' => $job->title,
+                        'description' => $job->description,
+                        'level' => $job->level,
+                    ]);
+                }
+
                 foreach ($source->divisions()->with('jobdescs')->get() as $division) {
                     $copy = Division::create([
                         'organisation_id' => $org->id,

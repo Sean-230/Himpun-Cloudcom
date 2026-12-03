@@ -196,8 +196,11 @@ class DosenPeriodTest extends TestCase
         $this->assertSame(1, Term::where('organisation_id', $this->org->id)->count());
     }
 
-    public function test_create_period_copies_divisions_and_division_jobdescs_only(): void
+    public function test_create_period_copies_divisions_and_titles(): void
     {
+        $this->makeJobdesc($this->org, $this->term, null, 'Treasurer', 'hod');
+        $this->makeJobdesc($this->org, $this->term, null, 'president', 'staff');
+
         $this->dosen()->post('/dosen/periode', [
             'name' => '26/27',
             'starts_on' => '2026-08-01',
@@ -211,7 +214,8 @@ class DosenPeriodTest extends TestCase
         $this->assertSame('Tech', $copiedDivision->name);
         $this->assertNotSame($this->division->id, $copiedDivision->id);
         $this->assertSame(['Staff Tech'], $copiedDivision->jobdescs()->pluck('title')->all());
-        $this->assertSame(6, $new->jobdescs()->whereNull('division_id')->count());
+        // Six defaults plus the extra title; a title that repeats a default is not doubled.
+        $this->assertSame([...Jobdesc::DEFAULT_HOD_TITLES, 'Treasurer'], $new->jobdescs()->whereNull('division_id')->orderBy('id')->pluck('title')->all());
     }
 
     public function test_create_period_cannot_copy_from_another_organisation(): void
