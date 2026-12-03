@@ -63,7 +63,7 @@ class DashboardTest extends TestCase
         foreach ([['planned', 48_500_000], ['actual', 26_850_000]] as [$kind, $amount]) {
             DB::table('budget_entries')->insert([
                 'proker_id' => $techfest->id, 'kind' => $kind, 'type' => 'expense', 'category' => 'Uji',
-                'amount' => $amount, 'created_at' => now(), 'updated_at' => now(),
+                'amount' => $amount, 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
             ]);
         }
 

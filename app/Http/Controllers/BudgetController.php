@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
-/** Proker budgets. HOD and the proker's Ketupel write; its Koordinators may only read. */
+/** Proker budgets. The proker's Koordinators write, HOD approves or rejects, Ketupel reads. */
 class BudgetController extends Controller
 {
     public function index()
@@ -40,7 +40,8 @@ class BudgetController extends Controller
             'byDivision' => $entries->groupBy(fn ($e) => $e->prokerDivision?->name ?? 'Umum')
                 ->map(fn ($group) => BudgetEntry::totals($group))
                 ->sortKeys(),
-            'canEdit' => ProkerAccess::canEdit($me, $proker),
+            'canRecord' => ProkerAccess::canRecordBudget($me, $proker),
+            'canDecide' => $me['role'] === 'hod',
         ]);
     }
 
@@ -57,7 +58,8 @@ class BudgetController extends Controller
     {
         $this->authorizeWrite($proker, $entry);
 
-        $entry->update($this->validated($request, $proker));
+        // Any change goes back to HOD.
+        $entry->update($this->validated($request, $proker) + ['status' => 'pending', 'decided_by' => null]);
 
         return redirect()->route('budget.show', $proker)->with('success', 'Entri anggaran diperbarui.');
     }
@@ -71,10 +73,23 @@ class BudgetController extends Controller
         return redirect()->route('budget.show', $proker)->with('success', 'Entri anggaran dihapus.');
     }
 
+    public function decide(Request $request, Proker $proker, BudgetEntry $entry)
+    {
+        abort_unless(Access::is('hod'), 403);
+        abort_if((int) $entry->proker_id !== $proker->id, 404);
+
+        $data = $request->validate(['status' => ['required', Rule::in(['approved', 'rejected'])]]);
+        $entry->update($data + ['decided_by' => Auth::id()]);
+
+        return redirect()->route('budget.show', $proker)->with('success', $data['status'] === 'approved' ? 'Entri anggaran di-ACC.' : 'Entri anggaran ditolak.');
+    }
+
     private function authorizeWrite(Proker $proker, ?BudgetEntry $entry = null): void
     {
-        abort_unless(ProkerAccess::canEdit(Access::me(), $proker), 403);
+        abort_unless(ProkerAccess::canRecordBudget(Access::me(), $proker), 403);
         abort_if($entry && (int) $entry->proker_id !== $proker->id, 404);
+        // An approved entry is locked until HOD rejects it.
+        abort_if($entry?->status === 'approved', 403);
     }
 
     private function validated(Request $request, Proker $proker): array

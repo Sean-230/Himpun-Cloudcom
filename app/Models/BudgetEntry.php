@@ -13,6 +13,9 @@ class BudgetEntry extends Model
 
     public const TYPES = ['expense' => 'Pengeluaran', 'income' => 'Pemasukan'];
 
+    /** HOD decides; only approved entries count in totals. */
+    public const STATUSES = ['pending' => 'Menunggu ACC', 'approved' => 'Di-ACC', 'rejected' => 'Ditolak'];
+
     protected $fillable = [
         'proker_id',
         'proker_division_id',
@@ -23,6 +26,8 @@ class BudgetEntry extends Model
         'amount',
         'entry_date',
         'recorded_by',
+        'status',
+        'decided_by',
     ];
 
     protected $casts = [
@@ -47,12 +52,13 @@ class BudgetEntry extends Model
     }
 
     /**
-     * The figures shown for a set of entries. Rencana and Realisasi are expenses; Sisa is cash actually left.
+     * The figures shown for a set of entries, approved ones only. Rencana and Realisasi are expenses; Sisa is cash actually left.
      *
      * @return array{rencana: int, realisasi: int, pemasukan: int, sisa: int, persen: ?int}
      */
     public static function totals(Collection $entries): array
     {
+        $entries = $entries->where('status', 'approved');
         $sum = fn (string $kind, string $type): int => (int) $entries->where('kind', $kind)->where('type', $type)->sum('amount');
         $rencana = $sum('planned', 'expense');
         $realisasi = $sum('actual', 'expense');

@@ -7,7 +7,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <h1 class="text-[22px] font-semibold leading-tight">Anggaran</h1>
-        <p class="mt-0.5 text-muted">Rencana (proposal) dan realisasi (LPJ) per proker.</p>
+        <p class="mt-0.5 text-muted">Rencana (proposal) dan realisasi (LPJ) per proker. Total hanya menghitung yang sudah di-ACC HOD.</p>
     </div>
 
     <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
@@ -28,7 +28,8 @@
                     <th class="py-2 pr-3 text-right font-medium">Realisasi</th>
                     <th class="py-2 pr-3 text-right font-medium">Terpakai</th>
                     <th class="py-2 pr-3 text-right font-medium">Pemasukan</th>
-                    <th class="py-2 text-right font-medium">Sisa kas</th>
+                    <th class="py-2 pr-3 text-right font-medium">Sisa kas</th>
+                    <th class="py-2 text-right font-medium">Menunggu ACC</th>
                 </tr>
             </thead>
             <tbody class="tabular-nums">
@@ -39,10 +40,11 @@
                         <td class="py-2 pr-3 text-right">{{ BudgetEntry::rupiah($row['realisasi']) }}</td>
                         <td class="py-2 pr-3 text-right {{ $row['persen'] > 100 ? 'text-bad' : '' }}">{{ $row['persen'] === null ? '–' : $row['persen'].'%' }}</td>
                         <td class="py-2 pr-3 text-right">{{ BudgetEntry::rupiah($row['pemasukan']) }}</td>
-                        <td class="py-2 text-right {{ $row['sisa'] < 0 ? 'text-bad' : '' }}">{{ BudgetEntry::rupiah($row['sisa']) }}</td>
+                        <td class="py-2 pr-3 text-right {{ $row['sisa'] < 0 ? 'text-bad' : '' }}">{{ BudgetEntry::rupiah($row['sisa']) }}</td>
+                        <td class="py-2 text-right">{{ $row['proker']->budgetEntries->where('status', 'pending')->count() ?: '–' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="py-3 text-muted">Belum ada proker.</td></tr>
+                    <tr><td colspan="7" class="py-3 text-muted">Belum ada proker.</td></tr>
                 @endforelse
             </tbody>
         </table>

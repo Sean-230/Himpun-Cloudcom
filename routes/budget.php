@@ -10,5 +10,6 @@ Route::middleware('auth')->prefix('anggaran')->name('budget.')->group(function (
     Route::get('/{proker}', [BudgetController::class, 'show'])->name('show');
     Route::post('/{proker}', [BudgetController::class, 'store'])->name('store');
     Route::patch('/{proker}/{entry}', [BudgetController::class, 'update'])->name('update');
+    Route::patch('/{proker}/{entry}/status', [BudgetController::class, 'decide'])->name('decide');
     Route::delete('/{proker}/{entry}', [BudgetController::class, 'destroy'])->name('destroy');
 });

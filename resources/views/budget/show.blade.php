@@ -8,7 +8,7 @@
     <div>
         <a href="{{ route('budget.index') }}" class="text-[13px] text-muted hover:text-ink">← Anggaran</a>
         <h1 class="mt-1 text-[22px] font-semibold leading-tight">{{ $proker->name }}</h1>
-        <p class="mt-0.5 text-muted">{{ $canEdit ? 'Catat rencana dan realisasi anggaran.' : 'Hanya HOD dan Ketupel yang bisa mengubah anggaran.' }}</p>
+        <p class="mt-0.5 text-muted">{{ $canRecord ? 'Ajukan rencana dan realisasi anggaran.' : ($canDecide ? 'ACC atau tolak pengajuan koordinator.' : 'Hanya koordinator proker ini yang bisa mengajukan anggaran.') }} Total hanya menghitung entri yang sudah di-ACC HOD.</p>
     </div>
 
     @if (session('success'))
@@ -57,7 +57,7 @@
         </section>
     @endif
 
-    @if ($canEdit)
+    @if ($canRecord)
         <form method="POST" action="{{ route('budget.store', $proker) }}" class="grid gap-3 rounded-xl border border-line p-5 sm:grid-cols-2 lg:grid-cols-3">
             @csrf
             <h2 class="text-base font-semibold sm:col-span-2 lg:col-span-3">Tambah entri</h2>
@@ -73,6 +73,7 @@
         <ul class="mt-2">
             @forelse ($entries as $entry)
                 <li class="border-b border-line/60 py-3">
+                    @php $badge = ['approved' => 'text-good', 'rejected' => 'text-bad'][$entry->status] ?? 'text-muted'; @endphp
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <p class="font-medium">{{ $entry->category }}</p>
@@ -85,9 +86,24 @@
                                 <p class="text-[13px] text-muted">{{ $entry->description }}</p>
                             @endif
                         </div>
-                        <p class="tabular-nums {{ $entry->type === 'income' ? 'text-good' : '' }}">{{ BudgetEntry::rupiah($entry->amount) }}</p>
+                        <div class="text-right">
+                            <p class="tabular-nums {{ $entry->type === 'income' ? 'text-good' : '' }}">{{ BudgetEntry::rupiah($entry->amount) }}</p>
+                            <p class="text-[13px] {{ $badge }}">{{ BudgetEntry::STATUSES[$entry->status] ?? $entry->status }}</p>
+                        </div>
                     </div>
-                    @if ($canEdit)
+                    @if ($canDecide)
+                        <form method="POST" action="{{ route('budget.decide', [$proker, $entry]) }}" class="mt-2 flex justify-end gap-2 text-[13px]">
+                            @csrf
+                            @method('PATCH')
+                            @if ($entry->status !== 'rejected')
+                                <button type="submit" name="status" value="rejected" class="h-9 rounded-lg border border-line px-4 font-medium text-bad hover:bg-black/5">Tolak</button>
+                            @endif
+                            @if ($entry->status !== 'approved')
+                                <button type="submit" name="status" value="approved" class="h-9 rounded-lg bg-accent px-4 font-medium text-white">ACC</button>
+                            @endif
+                        </form>
+                    @endif
+                    @if ($canRecord && $entry->status !== 'approved')
                         <details class="mt-2 text-[13px]">
                             <summary class="cursor-pointer text-accent">Ubah atau hapus</summary>
                             <form method="POST" action="{{ route('budget.update', [$proker, $entry]) }}" class="mt-2 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

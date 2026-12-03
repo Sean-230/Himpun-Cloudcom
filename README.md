@@ -263,7 +263,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟢 Database-backed, with feature tests | Dzacky |
 | **Division requests** (koordinator to koordinator) | 🟢 Database-backed, with feature tests | Dzacky |
 | **AI integration** (proker progress summary) | 🟡 Tried locally with a real Gemini key; set `GEMINI_API_KEY` on the server and check it there | Sean |
-| **Budget** (`/anggaran`) | 🟢 Rencana & realisasi per proker; HOD and Ketupel write, Koordinator and Dosen read. No receipt uploads or approvals yet | Sean |
+| **Budget** (`/anggaran`) | 🟢 Rencana & realisasi per proker; the proker's Koordinators submit, HOD approves or rejects, Ketupel and Dosen read. No receipt uploads yet | Sean |
 | **My account** (`/akun`) | 🟢 Everyone previews their own details, memberships and prokers | Sean |
 | **Oprec** (`/oprec`) | 🟢 HOD opens vacancies, reviews applicants and adds members; members apply. No public page for non-members yet | Sean |
 | **Internship** (`/internship`, name can be changed, e.g. Pulse) | 🟢 HOD manages interns, mentors, score and status. No attendance yet | Sean |
@@ -327,7 +327,7 @@ erDiagram
 | **`proker_assignments`** | `id`, `proker_id` (FK), `membership_id` (FK), `proker_division_id` (nullable FK), `role`, `reports_to_id` (self-FK) · `UNIQUE(proker_id, membership_id)` | ✅ `ProkerAssignment` *(on `Sean`)* | **Sean** (2.1–2.4) |
 | **`proker_division_jobdescs`** | `id`, `proker_division_id` (FK cascade), `title` (120), `days_before` (int, negative = after Hari-H), `done` (bool) | ✅ `ProkerDivisionJobdesc` *(on `Sean`)* | **Sean** (2.1) · *UI by Dzacky (3.5)* |
 | **`proker_meetings`** | `id`, `proker_id` (FK cascade), `scope` (`pleno`/`koor`/`division`), `proker_division_id` (nullable FK), `weekday` (0–6), `starts_at` (time), `place` | ✅ `ProkerMeeting` *(on `Sean`)* | **Sean** (2.1) · *UI by Dzacky (3.5)* |
-| **`budget_entries`** | `id`, `proker_id`, `proker_division_id`?, `kind` (`planned`/`actual`), `type` (`income`/`expense`), `category`, `description`, `amount`, `entry_date`, `receipt_path`, `recorded_by` | ✅ `BudgetEntry` | **Sean** *(Anggaran)* |
+| **`budget_entries`** | `id`, `proker_id`, `proker_division_id`?, `kind` (`planned`/`actual`), `type` (`income`/`expense`), `category`, `description`, `amount`, `entry_date`, `receipt_path`, `recorded_by`, `status` (`pending`/`approved`/`rejected`), `decided_by`? | ✅ `BudgetEntry` | **Sean** *(Anggaran)* |
 | **`oprec_vacancies`** | `id`, `proker_id`, `proker_division_id`?, `title`, `quota`, `requirements`, `opens_at`, `closes_at`, `status` | ✅ `OprecVacancy` | **Sean** *(Oprec)* |
 | **`oprec_applicants`** | `id`, `oprec_vacancy_id`, `user_id`, `status`, `notes`, `proker_assignment_id`? · `UNIQUE(oprec_vacancy_id, user_id)` | ✅ `OprecApplicant` | **Sean** *(Oprec)* |
 | **`tasks`** | `id`, `proker_id`, `proker_division_id`?, `created_by`?, `title`, `description`, `due_on`, `priority`, `status` | ⚪ No model yet | Unassigned *(Tasks)* |

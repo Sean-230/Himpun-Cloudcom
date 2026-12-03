@@ -171,7 +171,7 @@ class DosenStudentController extends Controller
             || DivisionRequest::where('from_user_id', $user->id)->orWhere('to_user_id', $user->id)->exists()
             || DB::table('interns')->whereIn('membership_id', $membershipIds)->exists()
             || DB::table('oprec_applicants')->where('user_id', $user->id)->exists()
-            || DB::table('budget_entries')->where('recorded_by', $user->id)->exists()
+            || DB::table('budget_entries')->where('recorded_by', $user->id)->orWhere('decided_by', $user->id)->exists()
             || DB::table('documents')->where('uploaded_by', $user->id)->exists();
     }
 }

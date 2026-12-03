@@ -91,7 +91,7 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 ---
 
 **Added outside the point split:**
-- [x] **Anggaran (budget):** `routes/budget.php`, `BudgetController`, `BudgetEntry`, `resources/views/budget/**`, `BudgetTest`. HOD and the proker's Ketupel write; its Koordinators and the Dosen Pembina read.
+- [x] **Anggaran (budget):** `routes/budget.php`, `BudgetController`, `BudgetEntry`, `resources/views/budget/**`, `BudgetTest`. Only the proker's Koordinators submit entries; HOD approves or rejects them; Ketupel and the Dosen Pembina read. Totals count approved entries only.
 - [x] **Akun saya, Oprec & Internship:** `routes/programs.php`, their controllers, models `OprecVacancy`/`OprecApplicant`/`Intern`, views, migration `2026_12_01_200400`, `ProgramsTest`.
 
 ---

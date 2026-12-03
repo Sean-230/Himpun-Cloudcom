@@ -41,6 +41,15 @@ class ProkerAccess
             ->exists();
     }
 
+    /** Only a Koordinator of this proker writes its budget; HOD approves it. */
+    public static function canRecordBudget(array $me, Proker $proker): bool
+    {
+        return $proker->assignments()
+            ->where('role', ProkerAssignment::ROLE_KOORDINATOR)
+            ->whereHas('membership', fn ($q) => $q->where('user_id', $me['id']))
+            ->exists();
+    }
+
     /** Budgets are read by HOD, and by the proker's Ketupel and Koordinators. */
     public static function canSeeBudget(array $me, Proker $proker): bool
     {

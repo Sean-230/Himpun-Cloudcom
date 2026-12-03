@@ -34,37 +34,53 @@ class BudgetTest extends TestCase
 
     private function entry(array $override = []): array
     {
-        return $override + ['kind' => 'actual', 'type' => 'expense', 'category' => 'Konsumsi', 'amount' => 150000];
+        return $override + ['status' => 'approved', 'kind' => 'actual', 'type' => 'expense', 'category' => 'Konsumsi', 'amount' => 150000];
     }
 
-    public function test_hod_and_ketupel_can_add_edit_and_delete(): void
+    public function test_only_the_prokers_koordinator_writes(): void
     {
+        $this->as('Felicia Hartono')->post("/anggaran/{$this->proker->id}", $this->entry(['status' => 'approved']))->assertSessionHasNoErrors()->assertRedirect();
+        $entry = BudgetEntry::latest('id')->firstOrFail();
+        // A Koordinator cannot approve their own entry, not even through the form data.
+        $this->assertSame('pending', $entry->status);
+        $this->assertSame(User::where('name', 'Felicia Hartono')->value('id'), $entry->recorded_by);
+        $this->patch("/anggaran/{$this->proker->id}/{$entry->id}/status", ['status' => 'approved'])->assertForbidden();
+
         foreach (['Clarissa Tan', 'Rafael Santoso'] as $name) {
-            $this->as($name)->post("/anggaran/{$this->proker->id}", $this->entry())->assertSessionHasNoErrors()->assertRedirect();
-            $entry = BudgetEntry::latest('id')->firstOrFail();
-            $this->assertSame(User::where('name', $name)->value('id'), $entry->recorded_by);
-
-            $this->patch("/anggaran/{$this->proker->id}/{$entry->id}", $this->entry(['amount' => 200000]))->assertSessionHasNoErrors();
-            $this->assertSame(200000, $entry->refresh()->amount);
-
-            $this->delete("/anggaran/{$this->proker->id}/{$entry->id}")->assertRedirect();
-            $this->assertModelMissing($entry);
+            $this->as($name)->get("/anggaran/{$this->proker->id}")->assertOk()->assertSee('Konsumsi')->assertDontSee('Tambah entri');
+            $this->post("/anggaran/{$this->proker->id}", $this->entry())->assertForbidden();
+            $this->patch("/anggaran/{$this->proker->id}/{$entry->id}", $this->entry())->assertForbidden();
+            $this->delete("/anggaran/{$this->proker->id}/{$entry->id}")->assertForbidden();
         }
-    }
-
-    public function test_koordinator_reads_only_and_members_get_nothing(): void
-    {
-        $entry = $this->proker->budgetEntries()->create($this->entry());
-
-        $this->as('Felicia Hartono')->get("/anggaran/{$this->proker->id}")->assertOk()->assertSee('Konsumsi')->assertDontSee('Tambah entri');
-        $this->get('/anggaran')->assertOk()->assertSee('Techfest UC 2026');
-        $this->post("/anggaran/{$this->proker->id}", $this->entry())->assertForbidden();
-        $this->delete("/anggaran/{$this->proker->id}/{$entry->id}")->assertForbidden();
 
         $this->as('Timothy Lee')->get('/anggaran')->assertForbidden();
         $this->get("/anggaran/{$this->proker->id}")->assertForbidden();
         $this->post("/anggaran/{$this->proker->id}", $this->entry())->assertForbidden();
         $this->assertDatabaseCount('budget_entries', 1);
+
+        $this->as('Felicia Hartono')->delete("/anggaran/{$this->proker->id}/{$entry->id}")->assertRedirect();
+        $this->assertModelMissing($entry);
+    }
+
+    public function test_hod_approves_or_rejects_and_approved_entries_are_locked(): void
+    {
+        $entry = $this->proker->budgetEntries()->create($this->entry(['status' => 'pending']));
+        $url = "/anggaran/{$this->proker->id}/{$entry->id}";
+        $this->assertSame(0, BudgetEntry::totals($this->proker->budgetEntries()->get())['realisasi']);
+
+        $this->as('Rafael Santoso')->patch("$url/status", ['status' => 'approved'])->assertForbidden();
+        $this->as('Clarissa Tan')->patch("$url/status", ['status' => 'x'])->assertSessionHasErrors('status');
+        $this->patch("$url/status", ['status' => 'approved'])->assertRedirect();
+        $this->assertSame(User::where('name', 'Clarissa Tan')->value('id'), $entry->refresh()->decided_by);
+        $this->assertSame(150000, BudgetEntry::totals($this->proker->budgetEntries()->get())['realisasi']);
+
+        $this->as('Felicia Hartono')->patch($url, $this->entry(['amount' => 1]))->assertForbidden();
+        $this->delete($url)->assertForbidden();
+
+        $this->as('Clarissa Tan')->patch("$url/status", ['status' => 'rejected'])->assertRedirect();
+        // A change after rejection is a new submission.
+        $this->as('Felicia Hartono')->patch($url, $this->entry(['amount' => 200000]))->assertSessionHasNoErrors();
+        $this->assertSame(['pending', null, 200000], [$entry->refresh()->status, $entry->decided_by, $entry->amount]);
     }
 
     public function test_totals_and_page_figures(): void
@@ -80,19 +96,20 @@ class BudgetTest extends TestCase
             BudgetEntry::totals($this->proker->budgetEntries()->get())
         );
         $this->as('Clarissa Tan')->get("/anggaran/{$this->proker->id}")->assertOk()
-            ->assertSee('Rp 1.000.000')->assertSee('25% dari rencana')->assertSee('−Rp 50.000')->assertSee('Tambah entri');
+            ->assertSee('Rp 1.000.000')->assertSee('25% dari rencana')->assertSee('−Rp 50.000')->assertSee('Tolak');
     }
 
     public function test_bad_input_and_foreign_rows_are_refused(): void
     {
         $other = Proker::where('id', '!=', $this->proker->id)->whereHas('divisions')->firstOrFail();
         $entry = $other->budgetEntries()->create($this->entry());
-        $this->as('Clarissa Tan');
+        $this->as('Felicia Hartono');
 
         $this->post("/anggaran/{$this->proker->id}", $this->entry(['amount' => 0, 'kind' => 'x', 'proker_division_id' => $other->divisions()->value('id')]))
             ->assertSessionHasErrors(['amount', 'kind', 'proker_division_id']);
         $this->patch("/anggaran/{$this->proker->id}/{$entry->id}", $this->entry())->assertNotFound();
         $this->delete("/anggaran/{$this->proker->id}/{$entry->id}")->assertNotFound();
+        $this->as('Clarissa Tan')->patch("/anggaran/{$this->proker->id}/{$entry->id}/status", ['status' => 'approved'])->assertNotFound();
     }
 
     public function test_advisor_sees_totals_on_the_period_page_but_cannot_write(): void
