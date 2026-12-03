@@ -99,4 +99,16 @@ class SeedDataTest extends TestCase
             }
         }
     }
+
+    public function test_titles_follow_the_agreed_hierarchy(): void
+    {
+        $roster = $this->roster();
+
+        $this->assertSame(['President', 'Vice President', 'Secretary', 'Bendahara'], array_values($roster['HOD']));
+        unset($roster['HOD']);
+
+        foreach ($roster as $division => $people) {
+            $this->assertSame(['Anggota', 'Koordinator'], collect($people)->unique()->sort()->values()->all(), $division);
+        }
+    }
 }

@@ -28,7 +28,7 @@ class ProkerSeeder extends Seeder
 
     /**
      * RequestSeeder gives these two people a different Techfest division (Marketing, and
-     * 'PDD Desain'). Their dummy Techfest rows would collide with it on the one-role-per-proker
+     * 'PDD Design'). Their dummy Techfest rows would collide with it on the one-role-per-proker
      * unique index, so they are not seeded here. Remove this once the dummy data is reconciled.
      */
     private const REQUEST_SEEDER_OVERRIDES = [
