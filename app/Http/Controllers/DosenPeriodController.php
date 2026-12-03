@@ -371,6 +371,11 @@ class DosenPeriodController extends Controller
             return back()->withErrors(['membership' => 'Anggota ini punya penugasan proker di periode '.$term->name.', jadi tidak bisa dilepas.']);
         }
 
+        // Without any membership the account cannot be listed, carried over or added again.
+        if (! Membership::where('user_id', $membership->user_id)->where('organisation_id', $org->id)->whereKeyNot($membership->id)->exists()) {
+            return back()->withErrors(['membership' => 'Ini satu-satunya periode mahasiswa ini. Kalau salah input, hapus akunnya lewat Daftar Mahasiswa.']);
+        }
+
         $membership->delete();
 
         return back()->with('success', 'Keanggotaan dihapus dari periode '.$term->name.'. Akun mahasiswa tetap ada.');

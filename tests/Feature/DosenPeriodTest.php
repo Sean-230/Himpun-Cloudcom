@@ -464,11 +464,23 @@ class DosenPeriodTest extends TestCase
     {
         $student = $this->preRegistered();
         $membership = $this->member($student, $this->org, $this->term, $this->division, $this->staff);
+        $earlier = Term::create(['organisation_id' => $this->org->id, 'name' => '20/21', 'starts_on' => '2020-08-01', 'ends_on' => '2021-07-31']);
+        $this->member($student, $this->org, $earlier);
 
         $this->dosen()->delete("/dosen/periode/{$this->term->id}/keanggotaan/{$membership->id}")->assertSessionHasNoErrors();
 
         $this->assertDatabaseMissing('memberships', ['id' => $membership->id]);
         $this->assertDatabaseHas('users', ['id' => $student->id]);
+    }
+
+    public function test_remove_membership_refused_when_it_is_the_only_one(): void
+    {
+        $student = $this->preRegistered();
+        $membership = $this->member($student, $this->org, $this->term, $this->division, $this->staff);
+
+        $this->dosen()->delete("/dosen/periode/{$this->term->id}/keanggotaan/{$membership->id}")->assertSessionHasErrors('membership');
+
+        $this->assertDatabaseHas('memberships', ['id' => $membership->id]);
     }
 
     public function test_remove_membership_refused_when_it_has_proker_assignments(): void

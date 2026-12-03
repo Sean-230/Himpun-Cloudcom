@@ -1,17 +1,17 @@
 # 🏛️ Himpun — Student Union & Campus Organisation ERP
 
 [![Laravel Version](https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
-[![PHP Version](https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
+[![PHP Version](https://img.shields.io/badge/PHP-8.5-777BB4?style=for-the-badge&logo=php&logoColor=white)](https://php.net)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.0-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 [![GitHub Repo](https://img.shields.io/badge/GitHub-Sean--230%2FHimpun--Cloudcom-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/Sean-230/Himpun-Cloudcom)
 
 **Himpun** (derived from *Himpunan* / *menghimpun*) is a specialized ERP platform purpose-built for university student unions (*Himpunan Mahasiswa*), student councils, mentoring boards, and student activity units (UKMs). 
 
-It bridges the gap between chaotic spreadsheets and rigid corporate ERPs by modeling how student-led committees actually operate: faculty advisory guidance, executive leadership (HOD), standing operational divisions, dynamic work programs (Proker), event-specific oversight (Penanggung Jawab & Ketupel), open recruitment drives, and talent incubation pipelines.
+It bridges the gap between chaotic spreadsheets and rigid corporate ERPs by modeling how student-led committees actually operate: faculty advisory guidance, executive leadership (HOD), standing operational divisions, dynamic work programs (Proker), event-specific leadership (Ketupel), open recruitment drives, and talent incubation pipelines.
 
 > [!NOTE]
-> **Status:** a working Laravel app with real login, database persistence and role-based screens (HOD, Koordinator, Anggota, Dosen Pembina). Open items: CI/CD hardening and a first live check of the AI summary (see Feature Status below).
+> **Status:** a working Laravel app with real login, database persistence and role-based screens (HOD, Koordinator, Anggota, Dosen Pembina). Open items: SSH key deploy and a check of the AI summary on the server (see Feature Status below).
 
 ---
 
@@ -67,6 +67,9 @@ Himpun's initial phase models the standing structure of **Student Union IMT** (I
 ---
 
 ## 🎯 How Work Programs (Proker) Work
+
+> [!NOTE]
+> This section describes how the organisation works. Not in the app yet: Disband, ratification by the Dosen Pembina, Oprec, task sign-offs and approval chains. Today only the HOD changes a proker's status.
 
 Beyond standing daily operations, the lifeblood of a student union lies in **Work Programs (Program Kerja / Proker)** — large events, workshops, hackathons, and campaigns. Each Proker operates with its own lifecycle, project-based committee structure, and staffing pipeline.
 
@@ -175,7 +178,7 @@ flowchart RL
 - **Strict Hierarchical Escalation**: Members communicate exclusively with their **Koordinator**. Coordinators consolidate updates and consult the **HOD**. The HOD directly coordinates with the **Ketupel**.
 - **Role of Dosen Pembina**: If unresolvable obstacles or organizational deadlock arise, the Ketupel and HOD consult the **Dosen Pembina** for guidance and resolution.
 - **No Bypassing**: Team members do not skip levels directly to the Ketupel or Dosen Pembina, keeping operational focus clear and structured.
-- **In-App ERP Enforcement**: Himpun mirrors this rule in task review gates, approval chains, and ticket escalation (e.g. task sign-offs flow: Member $\rightarrow$ Koordinator $\rightarrow$ HOD $\rightarrow$ Ketupel).
+- **In-App ERP Enforcement (planned)**: Himpun will mirror this rule in task review gates, approval chains, and ticket escalation (e.g. task sign-offs flow: Member $\rightarrow$ Koordinator $\rightarrow$ HOD $\rightarrow$ Ketupel).
 
 ---
 
@@ -190,13 +193,13 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
   - [x] Members Directory (`/anggota`) and Divisions & Jobdesc CRUD (`/divisi`, `/jobdesc`)
   - [x] Admin Console moved into `layouts.app` with `role:hod`
 - **Remaining features:**
-  - [x] **Auth, `/register` Activation & Roles (4 pts):** Protect routes with `auth`, build `/register` (`Nama`, `NIM`, `Email`, `Password`, `Confirm Password`) to claim pre-registered accounts, separate `role = 'dosen'` (via `organisations.advisor_user_id`), resolve per-proker roles (`pj`, `koor`, `ketupel`) from `proker_assignments`
+  - [x] **Auth, `/register` Activation & Roles (4 pts):** Protect routes with `auth`, build `/register` (`Nama`, `NIM`, `Email`, `Password`, `Confirm Password`) to claim pre-registered accounts, separate `role = 'dosen'` (via `organisations.advisor_user_id`), resolve per-proker roles (`koor`, `ketupel`) from `proker_assignments`
   - [x] **Account Menu, Local Switcher & Security (3 pts):** Sign In / Sign Out in header, 404 on `/peran` outside `local`, `throttle:5,1` on `/login`, `SESSION_SECURE_COOKIE`, HSTS/CSP headers, Postgres case-insensitive `/anggota` search, org-scoped edits, delete `adminView.blade.php`
   - [x] **Auth & Master-Data Tests (3 pts):** `ActsAsRole` helper, fix the 17 failing PHPUnit tests on `main`, add tests for `/login`, `/register`, `/anggota`, `/divisi`, `/jobdesc`, and Dosen Pembina guards
   - [x] **Dosen Pembina 2-Tab Dashboard (6 pts):**
     - *Tab 1 (Periode):* List/create periods (`25/26`, `26/27`, `27/28`), flexible default 6 HOD slots + custom divisions per period, add/remove students (new pre-register or carry-over from past term)
     - *Tab 2 (Daftar Mahasiswa):* Master directory across periods with student detail summary (jobdescs + active/past prokers via `ProkerAccess::summaryForUser()`), **Reset Password** (clears `password` & `activated_at` so student re-registers), and **Smart Delete** (hard delete if no proker history; soft delete if has history)
-  - [x] **Live HOD & PJ Dashboards (4 pts):** Move `/dashboard` off `DummyData`, fix empty-DB divide-by-zero & past Hari-H labels, fold/retire duplicate static `/admin`, add dashboard tests
+  - [x] **Live HOD Dashboard (4 pts):** Move `/dashboard` off `DummyData`, fix empty-DB divide-by-zero & past Hari-H labels, fold/retire duplicate static `/admin`, add dashboard tests
 
 ### 2. Sean — Database Overhaul, Proker Creation, Supabase, AI & Delivery *(3 pts remaining)*
 - **Done on `Sean` branch (verified live on Supabase `himpun` schema):**
@@ -205,7 +208,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
     - Models (`Proker`, `ProkerDivision`, `ProkerAssignment`, `ProkerDivisionJobdesc`, `ProkerMeeting`) + `ProkerStatus` enum + updated `User`/`Organisation`/`Term`/`Division`/`Jobdesc` + `ProkerSchemaTest` (6/6 passing)
     - Supabase PostgreSQL (`lhnoaslcoadicdgrmesd`, private schema `himpun`) live, migrated (27 tables), and seeded (42 users)
   - [x] **Create Proker Routes, Backend & Form Wiring (6 pts):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController`, `StoreProkerRequest` (DB transaction, 1 person 1 role, PJ merged into Ketupel, unique divisions, valid jobdescs, Hari-H ≥ today, repeat link), wired `/proker/baru` to live DB members/past prokers + server error banner
-  - [x] **Create-Flow Tests & WIB Timezone (2 pts):** `config/app.php` set to `Asia/Jakarta`, `ProkerCreateTest` (8/8 passing incl. `Carbon::setTestNow` WIB check), JS tests 39/39 passing, Vite build & Pint clean
+  - [x] **Create-Flow Tests & WIB Timezone (2 pts):** `config/app.php` set to `Asia/Jakarta`, `ProkerCreateTest` (incl. `Carbon::setTestNow` WIB check), JS tests passing, Vite build & Pint clean
 - **Remaining features:**
   - [x] **`ProkerSeeder` (1 pt):** Seeds the 7 baseline prokers (with divisions, assignments, jobdescs, meetings); tested on SQLite, not yet run on Supabase
   - [ ] **CI/CD Overhaul for Supabase/Postgres (3 pts):** Fix `deploy.yaml` (`postgres:16`, `pgsql` ext, `npm ci`, JS tests + Pint, `contents: read`, SSH key, zero-downtime swap)
@@ -224,8 +227,8 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
   - [x] **Proker List & Detail Tests (3 pts):** PHP feature tests for `/proker`, `/proker/{id}`, `summaryForUser()` & write guards + keep `proker-detail.test.mjs` green
 
 **Route jobdesc:**
-- **BB:** `routes/auth.php`, `routes/dosen.php`, `routes/dashboard.php` (`/`, `/login`, `/logout`, `/register`, `/peran`, `/admin`, `/anggota`, `/divisi`, `/jobdesc`, `/dosen/*`, `/dashboard`)
-- **Sean:** `routes/proker_write.php`, `routes/ai.php` (`/proker/baru`, `POST /proker`, `/ai/*`)
+- **BB:** `routes/auth.php`, `routes/dosen.php`, `routes/dashboard.php` (`/`, `/login`, `/logout`, `/register`, `/admin`, `/anggota`, `/divisi`, `/jobdesc`, `/dosen/*`, `/dashboard`)
+- **Sean:** `routes/proker_write.php`, `routes/ai.php` (`/proker/baru`, `POST /proker`, `POST /proker/{proker}/ringkasan`)
 - **Dzacky:** `routes/proker_read.php`, `routes/request.php` (`/proker`, `/proker/{id}`, jobdesc & meeting endpoints, `/request-divisi*`)
 
 **Working agreement (details in the doc):**
@@ -248,25 +251,25 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 
 | Module / Feature Area | Status | Owner |
 |---|---|:-:|
-| **Foundation, Supabase Postgres & CI/CD** (Laravel 13, GitHub Actions to CloudPanel) | 🟡 CI tests on Postgres; still deploys with an SSH password, workflow not yet verified by a run | Sean |
+| **Foundation, Supabase Postgres & CI/CD** (Laravel 13, GitHub Actions to CloudPanel) | 🟡 CI tests on Postgres and deploys from `main`; still uses an SSH password (task 2.5) | Sean |
 | **Authentication & RBAC** (`/login`, `/register`, `/logout`, `Access::me()`) | 🟢 Auth guards, activation, roles, login throttle & security headers, with tests | BB |
 | **Organisation, members & divisions** (`/anggota`, `/divisi`, `/jobdesc`, `OrganisationSeeder`) | 🟢 Scoped to the active period, with tests | BB |
 | **Admin console** (`/admin`) | ⚪ Retired; redirects to the dashboard | BB |
 | **Dashboards** (HOD) | 🟢 Reads the database; PJ is the same role as Ketupel, so there is no separate PJ view | BB |
 | **Dosen Pembina** (`/dosen` periods, divisions, titles & levels, student directory & per-period proker detail) | 🟢 Database-backed, with feature tests | BB |
-| **Proker models, migrations & `ProkerStatus`** | 🟢 Built on `Sean` branch (ready for PR 2.1) | Sean |
+| **Proker models, migrations & `ProkerStatus`** | 🟢 Merged | Sean |
 | **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟢 Saved to the database with server rules; `ProkerSeeder` not yet run on Supabase | Sean |
 | **Jobdesc targets & weekly meetings** | 🟢 Saved to the database from the proker detail page | Sean (tables), Dzacky (screens) |
 | **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟢 Database-backed, with feature tests | Dzacky |
 | **Division requests** (koordinator to koordinator) | 🟢 Database-backed, with feature tests | Dzacky |
-| **AI integration** (proker progress summary) | 🟡 Built and tested against a fake API; set `GEMINI_API_KEY` and try it live | Sean |
+| **AI integration** (proker progress summary) | 🟡 Tried locally with a real Gemini key; set `GEMINI_API_KEY` on the server and check it there | Sean |
 | **Oprec, Pulse, Approvals, Budget, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 
 ---
 
 ## 🗄️ Database Structure
 
-Himpun has **19 domain tables** (+ 7 Laravel system tables) migrated on `Sean` (17 on `main` + 2 added in PR 2.1), plus **1 planned table** (`division_requests` in progress on `dzaky`).
+Himpun has **20 domain tables** (+ Laravel system tables).
 
 ```mermaid
 erDiagram
@@ -301,7 +304,7 @@ erDiagram
     prokers ||--o{ oprec_vacancies : opens
     oprec_vacancies ||--o{ oprec_applicants : receives
 
-    prokers ||--o{ division_requests : "in progress (Dzacky)"
+    prokers ||--o{ division_requests : "koor to koor"
 ```
 
 ### ✅ Already Added (Migrated)
@@ -327,21 +330,16 @@ erDiagram
 | **`task_assignees`** | `task_id` (FK), `proker_assignment_id` (FK) · `PRIMARY(task_id, proker_assignment_id)` | ⚪ Pivot table | Unassigned *(Tasks)* |
 | **`approvals`** | `id`, `approvable` (morphs), `step`, `required_role`, `status`, `acted_by`?, `acted_at`, `note` | ⚪ No model yet | Unassigned *(Approvals)* |
 | **`documents`** | `id`, `proker_id`, `type` (`proposal`/`lpj`/`other`), `title`, `path`, `status`, `uploaded_by` | ⚪ No model yet | Unassigned *(Documents)* |
+| **`division_requests`** | `id`, `proker_id`, `from_proker_division_id`, `to_proker_division_id`, `from_user_id`, `to_user_id`, `title` (150), `note`, `due_on`, `status` (`Menunggu`/`Diproses`/`Selesai`/`Ditolak`) | ✅ `DivisionRequest` | **Dzacky** (3.1–3.3) |
 
 > **Laravel system tables (already migrated):** `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`.
-
-### ⏳ Not Merged to `main` Yet
-
-| Table | Planned Columns & Purpose | Status | Owner (Jobdesc) |
-|---|---|---|---|
-| **`division_requests`** *(new table)* | `id`, `proker_id`, `from_proker_division_id`, `to_proker_division_id`, `from_user_id`, `to_user_id`, `title` (150), `note`, `due_on`, `status` (`Menunggu`/`Diproses`/`Selesai`/`Ditolak`) | 🟡 Drafted on `dzaky` branch | **Dzacky** (3.1–3.3) |
 
 ---
 
 ## 🛠️ Stack & Tooling
 
 - **Backend**: [Laravel 13.x](https://laravel.com)
-- **Runtime**: PHP 8.4 (via [Laravel Herd](https://herd.laravel.com))
+- **Runtime**: PHP 8.5 (via [Laravel Herd](https://herd.laravel.com))
 - **Database**: SQLite (local dev & unit tests) / **Supabase (PostgreSQL)** (production)
 - **Frontend**: Blade, [Tailwind CSS v4](https://tailwindcss.com), [Alpine.js](https://alpinejs.dev), Vite, IBM Plex Sans
 - **Tests**: PHPUnit (PHP) and `node --test` (JavaScript logic)
@@ -352,7 +350,7 @@ erDiagram
 ## 🚀 Local Development Setup
 
 ### 1. Prerequisites
-Ensure PHP 8.4 and Composer are available in your shell environment:
+Ensure PHP 8.5 and Composer are available in your shell environment:
 
 ```bash
 # Add Laravel Herd binaries to PATH (macOS)

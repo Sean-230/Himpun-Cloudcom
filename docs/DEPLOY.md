@@ -143,8 +143,8 @@ Seeders are not run by the deploy. Run them by hand, and only when you want the 
 
 | Seeder | What it does | Run in production? |
 |---|---|---|
-| `OrganisationSeeder` | Creates organisation `su-imt`, term `2025/2026`, six standing divisions, jobdescs, and one user per member from `App\Support\DummyData`, each with a membership. | Only for demo/first setup. See the WARNING below. |
-| `ProkerSeeder` | Creates baseline prokers and their assignments from `DummyData`. Needs `OrganisationSeeder` first (it warns and stops if the organisation is missing). | Only for demo/first setup. |
+| `OrganisationSeeder` | Creates organisation `su-imt`, term `2025/2026`, six standing divisions, jobdescs, and one user per member from `database/seeders/data/members.php`, each with a membership. | Only for demo/first setup. See the WARNING below. |
+| `ProkerSeeder` | Creates baseline prokers and their assignments from `database/seeders/data/prokers.php`. Needs `OrganisationSeeder` first (it warns and stops if the organisation is missing). | Only for demo/first setup. |
 | `RequestSeeder` | Creates a real test proker `Techfest UC 2026` and sample division requests. Does nothing if the organisation or active term is missing. | Only for demo/first setup. |
 | `DatabaseSeeder` | Creates one user `test@example.com` with the factory's default password. | **No. Never run in production.** |
 
