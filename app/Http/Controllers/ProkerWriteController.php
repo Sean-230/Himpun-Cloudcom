@@ -90,7 +90,7 @@ class ProkerWriteController extends Controller
                 'previous_proker_id' => $validated['type'] === 'repeat' ? ($validated['previous_proker_id'] ?? null) : null,
                 'name' => trim($validated['name']),
                 'type' => $validated['type'],
-                'status' => $hasKetupel ? ProkerStatus::PembentukanPanitia : ProkerStatus::Usulan,
+                'status' => ProkerStatus::Usulan,
                 'starts_on' => $validated['hari_h'],
                 'location' => filled($validated['location'] ?? null) ? trim((string) $validated['location']) : null,
             ]);

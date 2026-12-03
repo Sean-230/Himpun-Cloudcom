@@ -7,6 +7,7 @@ use App\Models\Organisation;
 use App\Models\Term;
 use App\Support\Access;
 use App\Support\DummyData;
+use App\Support\ProkerAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
@@ -56,23 +57,10 @@ Route::get('/dashboard', function () {
     };
 })->name('dashboard');
 
-Route::get('/proker', function () {
-    $me = Access::me();
-
-    return view('proker.index', ['prokers' => Access::listFor($me), 'me' => $me]);
-})->name('proker.index');
-
 require __DIR__.'/proker_write.php';
+require __DIR__.'/proker_read.php';
 require __DIR__.'/ai.php';
 require __DIR__.'/request.php';
-
-Route::get('/proker/{id}', function (int $id) {
-    $proker = DummyData::proker($id) ?? abort(404);
-    abort_unless(Access::canSee(Access::me(), $proker), 403);
-
-    // Only the HOD changes jobdesc and meeting schedules; everyone else reads.
-    return view('proker.show', ['proker' => $proker, 'canEdit' => Access::is('hod')]);
-})->whereNumber('id')->name('proker.show');
 
 // --- ADMIN CONSOLE & ORGANISATION MASTER DATA (BB) ---
 Route::middleware('role:hod')->group(function () {
