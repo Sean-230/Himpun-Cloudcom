@@ -8,21 +8,31 @@ use App\Models\Term;
 use App\Support\Access;
 use App\Support\DummyData;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Auth;
+
 Route::redirect('/', '/dashboard');
 
-// Demo identity switcher (stands in for login): pick a role, then who you are in it.
-Route::post('/peran', function (Request $request) {
-    $role = $request->validate(['role' => ['required', Rule::in(array_keys(DummyData::ROLES))]])['role'];
-    $person = $request->validate(['person' => ['required', Rule::in(DummyData::peopleFor($role))]])['person'];
+// Demo identity switcher (stands in for login in local/testing): pick a role, then who you are in it.
+if (app()->environment(['local', 'testing'])) {
+    Route::post('/peran', function (Request $request) {
+        $role = (string) $request->input('role');
+        $person = (string) $request->input('person');
 
-    session(['demo_role' => $role, 'demo_user' => $person]);
+        if (! isset(DummyData::ROLES[$role])) {
+            return back()->withErrors(['role' => 'Peran tidak dikenal.']);
+        }
 
-    // The page being viewed may be off limits to the new role, so land on its own home.
-    return redirect()->route(Access::home(Access::me()));
-})->name('role.switch');
+        if (! in_array($person, DummyData::peopleFor($role), true)) {
+            return back()->withErrors(['person' => 'Pengguna tidak cocok dengan peran tersebut.']);
+        }
+
+        $request->session()->put(['demo_role' => $role, 'demo_user' => $person]);
+
+        return redirect()->route(Access::home(['role' => $role, 'name' => $person]));
+    })->name('role.switch');
+}
 
 // HOD sees the full summary, a PJ a short one, koordinator and anggota go straight to their prokers.
 Route::get('/dashboard', function () {
@@ -246,7 +256,7 @@ Route::post('/login', function (Request $request) {
         'password' => ['required', 'string'],
     ]);
 
-    if (! auth::attempt($credentials, $request->boolean('remember'))) {
+    if (! Auth::attempt($credentials, $request->boolean('remember'))) {
         return back()->withErrors([
             'email' => 'Email atau kata sandi tidak cocok.',
         ])->onlyInput('email');
@@ -258,7 +268,7 @@ Route::post('/login', function (Request $request) {
 })->middleware('guest')->name('login.store');
 
 Route::post('/logout', function (Request $request) {
-    auth::logout();
+    Auth::logout();
     $request->session()->invalidate();
     $request->session()->regenerateToken();
 

@@ -71,21 +71,38 @@
                 <kbd class="text-[13px]">⌘K</kbd>
             </label>
             <div class="ml-auto flex items-center gap-3">
-                {{-- Demo identity (stands in for login): pick a role, then who you are in it. --}}
-                <form method="POST" action="{{ route('role.switch') }}" x-data="roleSwitch(@js($roleOptions), @js($me['role']), @js($me['name']))" class="flex items-center gap-2">
-                    @csrf
-                    <span class="hidden text-[13px] text-muted xl:inline">Tampilkan sebagai</span>
-                    <select name="role" x-model="role" @change="pickRole($el.form)" aria-label="Peran" class="h-8 rounded-lg bg-white/70 px-2 text-[13px] ring-1 ring-line">
-                        @foreach (\App\Support\DummyData::ROLES as $key => $label)
-                            <option value="{{ $key }}">{{ $label }}</option>
-                        @endforeach
-                    </select>
-                    <select name="person" x-model="person" @change="$el.form.submit()" aria-label="Pengguna" class="h-8 w-28 rounded-lg bg-white/70 px-2 text-[13px] ring-1 ring-line sm:w-40">
-                        <template x-for="name in options[role]" :key="name">
-                            <option :value="name" x-text="name"></option>
-                        </template>
-                    </select>
-                </form>
+                @auth
+                    <span class="hidden text-[13px] text-muted sm:inline">
+                        {{ $me['name'] }} <span class="text-xs">({{ $me['label'] }})</span>
+                    </span>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="h-8 rounded-lg bg-white/70 px-2.5 text-[13px] font-medium text-ink ring-1 ring-line hover:bg-white">
+                            Keluar
+                        </button>
+                    </form>
+                @else
+               @if (app()->environment(['local', 'testing']))
+                        {{-- Demo identity (stands in for login in local/testing env): pick a role, then who you are in it. --}}
+                        <form method="POST" action="{{ route('role.switch') }}" x-data="roleSwitch(@js($roleOptions), @js($me['role']), @js($me['name']))" class="flex items-center gap-2">
+                            @csrf
+                            <span class="hidden text-[13px] text-muted xl:inline">Tampilkan sebagai</span>
+                            <select name="role" x-model="role" @change="pickRole($el.form)" aria-label="Peran" class="h-8 rounded-lg bg-white/70 px-2 text-[13px] ring-1 ring-line">
+                                @foreach (\App\Support\DummyData::ROLES as $key => $label)
+                                    <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <select name="person" x-model="person" @change="$el.form.submit()" aria-label="Pengguna" class="h-8 w-28 rounded-lg bg-white/70 px-2 text-[13px] ring-1 ring-line sm:w-40">
+                                <template x-for="name in options[role]" :key="name">
+                                    <option :value="name" x-text="name"></option>
+                                </template>
+                            </select>
+                        </form>
+                    @endif
+                    <a href="{{ route('login') }}" class="flex h-8 items-center rounded-lg bg-[#0a1931] px-3 text-[13px] font-medium text-white hover:opacity-90">
+                        Masuk
+                    </a>
+                @endauth
                 <button type="button" class="text-muted hover:text-ink" aria-label="Notifikasi"><x-icon name="bell" /></button>
                 <x-avatar :name="$me['name']" />
             </div>

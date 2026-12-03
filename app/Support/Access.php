@@ -34,7 +34,7 @@ class Access
             ];
         }
 
-        if (app()->isLocal()) {
+       if (app()->environment(['local', 'testing'])) {
             $role = session('demo_role');
             $name = session('demo_user');
 
