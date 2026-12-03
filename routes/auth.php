@@ -52,7 +52,7 @@ Route::post('/login', function (Request $request) {
     $request->session()->regenerate();
 
     return redirect()->intended(route(Access::home(Access::me())));
-})->middleware('guest')->name('login.store');
+})->middleware(['guest', 'throttle:5,1'])->name('login.store');
 
 Route::post('/logout', function (Request $request) {
     Auth::logout();
@@ -78,8 +78,8 @@ Route::middleware(['auth', 'role:hod'])->group(function () {
         $memberships = Membership::with(['user', 'division', 'jobdesc'])
             ->when($term, fn ($q) => $q->where('term_id', $term->id))
             ->when($search !== '', fn ($q) => $q->whereHas('user', fn ($u) => $u
-                ->where('name', 'like', "%{$search}%")
-                ->orWhere('nim', 'like', "%{$search}%")))
+                ->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($search).'%'])
+                ->orWhereRaw('LOWER(nim) LIKE ?', ['%'.mb_strtolower($search).'%'])))
             ->when($divisionFilter === 'hod', fn ($q) => $q->whereNull('division_id'))
             ->when($divisionFilter !== '' && $divisionFilter !== 'hod', fn ($q) => $q->where('division_id', $divisionFilter))
             ->get()

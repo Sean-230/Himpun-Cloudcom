@@ -5,7 +5,7 @@ on:
     branches: ["main"]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   laravel-tests:
@@ -13,24 +13,31 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      mysql:
-        image: mysql:8.0
+      postgres:
+        image: postgres:16
         env:
-          MYSQL_ALLOW_EMPTY_PASSWORD: yes
-          MYSQL_DATABASE: testing
+          POSTGRES_DB: testing
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
         ports:
-          - 3306:3306
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d testing"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     steps:
     - name: Checkout Code
       uses: actions/checkout@v4
+      with:
+        fetch-depth: 0 # full history so the Pint step can diff against the pushed base
 
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.5'
-        extensions: mbstring, xml, ctype, iconv, mysql, bcmath, filter, zip
+        php-version: '8.5' # composer.json requires ^8.3; 8.5 satisfies it
+        extensions: mbstring, xml, ctype, iconv, pdo_pgsql, pgsql, bcmath, filter, zip
         tools: composer:v2
         coverage: none
 
@@ -38,6 +45,7 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: '20'
+        cache: npm
 
     - name: Copy Environment File
       run: php -r "file_exists('.env') || copy('.env.example', '.env');"
@@ -55,23 +63,45 @@ jobs:
     - name: Generate Application Key
       run: php artisan key:generate
 
+    - name: Install NPM Dependencies & Build Assets
+      # Must run before tests: some tests need the Vite manifest in public/build.
+      run: |
+        npm ci
+        npm run build
+
     - name: Run Migrations & Tests
       run: |
         php artisan migrate --env=testing
         php artisan test
       env:
-        DB_CONNECTION: mysql
+        DB_CONNECTION: pgsql
         DB_HOST: 127.0.0.1
-        DB_PORT: 3306
+        DB_PORT: 5432
         DB_DATABASE: testing
-        DB_USERNAME: root
-        DB_PASSWORD: ""
+        DB_USERNAME: postgres
+        DB_PASSWORD: postgres
+        DB_SSLMODE: disable # CI Postgres service has no TLS
+        DB_SCHEMA: public # default schema always exists; a custom DB_SCHEMA would need CREATE SCHEMA first
 
-    # Compile frontend production assets (Vite) so they are ready for deployment
-    - name: Install NPM Dependencies & Build Assets
+    - name: Run JS Tests
+      run: node --test tests/js/*.test.mjs # unquoted so the shell expands the glob on Node 20
+
+    - name: Pint (changed PHP files only)
+      env:
+        BEFORE: ${{ github.event.before }}
+        SHA: ${{ github.sha }}
       run: |
-        npm i
-        npm run build
+        # Skip on first push / new branch (no usable base commit).
+        if ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+          echo "No usable base commit (${BEFORE}); skipping Pint."
+          exit 0
+        fi
+        mapfile -t files < <(git diff --name-only --diff-filter=ACMR "$BEFORE" "$SHA" -- '*.php')
+        if [ "${#files[@]}" -eq 0 ]; then
+          echo "No PHP files changed; skipping Pint."
+          exit 0
+        fi
+        vendor/bin/pint --test "${files[@]}"
 
 
 
@@ -112,10 +142,11 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: '20'
+        cache: npm
 
     - name: Build Frontend Assets
       run: |
-        npm i
+        npm ci
         npm run build
 
     - name: Package Built Assets
@@ -146,13 +177,23 @@ jobs:
           git config --global --add safe.directory /home/gambitneverfold-himpun/htdocs/himpun.gambitneverfold.web.id
           git pull origin main
 
-          rm -rf vendor
-          tar -xzf vendor.tar.gz
-          rm -f vendor.tar.gz
+          # Extract new vendor/ and public/build into staging dirs first (same filesystem),
+          # then swap with quick renames so the old copies are never deleted before the new ones are in place.
+          STAGE=.deploy-stage
+          OLD=.deploy-old
+          rm -rf "$STAGE" "$OLD"
+          mkdir -p "$STAGE" "$OLD" public
+          tar -xzf vendor.tar.gz -C "$STAGE"
+          tar -xzf build.tar.gz -C "$STAGE"
+          rm -f vendor.tar.gz build.tar.gz
 
-          rm -rf public/build
-          tar -xzf build.tar.gz -C public
-          rm -f build.tar.gz
+          if [ -e vendor ]; then mv vendor "$OLD/vendor"; fi
+          mv "$STAGE/vendor" vendor
+
+          if [ -e public/build ]; then mv public/build "$OLD/build"; fi
+          mv "$STAGE/build" public/build
+
+          rm -rf "$STAGE" "$OLD"
 
           rm -f bootstrap/cache/packages.php
           rm -f bootstrap/cache/services.php

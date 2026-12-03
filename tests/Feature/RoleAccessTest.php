@@ -97,8 +97,6 @@ class RoleAccessTest extends TestCase
 
     public function test_hod_can_open_a_proposal_and_a_finished_proker(): void
     {
-        $this->markTestSkipped('500 on /proker/{id} for Usulan and Selesai prokers: proker/show.blade.php uses $div in the canEdit block outside the status @if (~L95-141), so it is undefined. Owner: Dzacky. Intended assertions kept below.');
-
         $this->actAs('Clarissa Tan')->get('/proker/'.$this->proker('National Hackathon UC')->id)->assertOk();   // a proposal
         $this->actAs('Clarissa Tan')->get('/proker/'.$this->proker('IMT Class Meeting 2025')->id)->assertOk();  // a finished one
     }
@@ -118,7 +116,7 @@ class RoleAccessTest extends TestCase
 
     public function test_pj_gets_a_short_summary_of_the_running_prokers_they_supervise(): void
     {
-        $this->markTestSkipped('Access::me() only derives hod/koor/anggota from jobdesc level, so a logged-in PJ never gets role pj (app/Support/Access.php). Owner: BB.');
+        $this->markTestSkipped('pending decision: PJ is also HOD');
 
         $this->actAs('Michelle Wijaya')->get('/dashboard')->assertOk()
             ->assertSee('Proker yang kamu awasi')
@@ -133,7 +131,7 @@ class RoleAccessTest extends TestCase
 
     public function test_pj_cannot_open_other_prokers_or_the_admin_pages(): void
     {
-        $this->markTestSkipped('No logged-in PJ role is ever derived (app/Support/Access.php, owner: BB). Every PJ in the seed is a HOD-level member, so they get HOD access.');
+        $this->markTestSkipped('pending decision: PJ is also HOD');
 
         $this->actAs('Michelle Wijaya')->get('/proker/'.$this->proker('Techfest UC 2026')->id)->assertOk();
         $this->actAs('Michelle Wijaya')->get('/proker/'.$this->proker('Webinar Series: Career Talk')->id)->assertForbidden();   // Darren's
@@ -145,7 +143,7 @@ class RoleAccessTest extends TestCase
 
     public function test_a_pj_with_nothing_running_sees_an_empty_state(): void
     {
-        $this->markTestSkipped('No logged-in PJ role is ever derived (app/Support/Access.php, owner: BB).');
+        $this->markTestSkipped('pending decision: PJ is also HOD');
 
         $this->actAs('Natalia Hendra')->get('/dashboard')->assertOk()->assertSee('Belum ada proker berjalan');
         $this->actAs('Natalia Hendra')->get('/proker')->assertOk()->assertSee('Belum ada proker berjalan');
@@ -248,7 +246,7 @@ class RoleAccessTest extends TestCase
 
     public function test_the_menu_follows_the_role_for_a_pj(): void
     {
-        $this->markTestSkipped('No logged-in PJ role is ever derived (app/Support/Access.php, owner: BB).');
+        $this->markTestSkipped('pending decision: PJ is also HOD');
 
         $this->actAs('Michelle Wijaya')->get('/proker')->assertDontSee('Request divisi')->assertDontSee('Oprec')->assertDontSee('Proker saya');
     }

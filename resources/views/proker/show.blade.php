@@ -190,7 +190,7 @@
                                 <div class="flex gap-2" x-data="{ query: '' }">
                                     <div class="flex-1">
                                         <input 
-                                            list="koor-list-{{ $div->id }}" 
+                                            :list="'koor-list-' + div.id"
                                             x-model="query"
                                             placeholder="Ketik nama koordinator..." 
                                             class="field text-[12px] h-8 w-full"
@@ -199,7 +199,7 @@
                                                 if (match) { addKoor = match.id; }
                                             "
                                         >
-                                        <datalist id="koor-list-{{ $div->id }}">
+                                        <datalist :id="'koor-list-' + div.id">
                                             <template x-for="m in members" :key="m.id">
                                                 <option :value="m.name"></option>
                                             </template>
@@ -223,7 +223,7 @@
                                 <div class="flex gap-2" x-data="{ query: '' }">
                                     <div class="flex-1">
                                         <input 
-                                            list="member-list-{{ $div->id }}" 
+                                            :list="'member-list-' + div.id"
                                             x-model="query"
                                             placeholder="Ketik nama anggota..." 
                                             class="field text-[12px] h-8 w-full"
@@ -232,7 +232,7 @@
                                                 if (match) { addMember = match.id; }
                                             "
                                         >
-                                        <datalist id="member-list-{{ $div->id }}">
+                                        <datalist :id="'member-list-' + div.id">
                                             <template x-for="m in members" :key="m.id">
                                                 <option :value="m.name"></option>
                                             </template>

@@ -2,7 +2,10 @@
 
 namespace App\Support;
 
+use App\Enums\ProkerStatus;
+use App\Models\ProkerAssignment;
 use App\Models\Term;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
 class Access
@@ -28,6 +31,11 @@ class Access
                 default => 'anggota',
             };
 
+            // A staff member who coordinates a division in an open proker acts as koor there.
+            if ($role !== 'hod' && self::coordinatesOpenProker($user)) {
+                $role = 'koor';
+            }
+
             return [
                 'id' => $user->id,
                 'role' => $role,
@@ -48,6 +56,14 @@ class Access
         }
 
         return ['id' => null, 'role' => 'guest', 'name' => 'Tamu', 'label' => 'Tamu'];
+    }
+
+    private static function coordinatesOpenProker(User $user): bool
+    {
+        return ProkerAssignment::where('role', ProkerAssignment::ROLE_KOORDINATOR)
+            ->whereHas('membership', fn ($q) => $q->where('user_id', $user->id))
+            ->whereHas('proker', fn ($q) => $q->where('status', '!=', ProkerStatus::Selesai->value))
+            ->exists();
     }
 
     public static function is(string ...$roles): bool
