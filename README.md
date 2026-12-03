@@ -253,7 +253,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Organisation, members & divisions** (`/anggota`, `/divisi`, `/jobdesc`, `OrganisationSeeder`) | 🟢 Scoped to the active period, with tests | BB |
 | **Admin console** (`/admin`) | ⚪ Retired; redirects to the dashboard | BB |
 | **Dashboards** (HOD) | 🟢 Reads the database; a PJ is an HOD, so there is no separate PJ view | BB |
-| **Dosen Pembina** (`/dosen` periods, divisions & student directory) | 🟢 Database-backed, with feature tests | BB |
+| **Dosen Pembina** (`/dosen` periods, divisions, student directory & per-period proker detail) | 🟢 Database-backed, with feature tests | BB |
 | **Proker models, migrations & `ProkerStatus`** | 🟢 Built on `Sean` branch (ready for PR 2.1) | Sean |
 | **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟢 Saved to the database with server rules; `ProkerSeeder` not yet run on Supabase | Sean |
 | **Jobdesc targets & weekly meetings** | 🟢 Saved to the database from the proker detail page | Sean (tables), Dzacky (screens) |

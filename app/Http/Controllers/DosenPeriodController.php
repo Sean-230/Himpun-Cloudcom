@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Models\Division;
+use App\Models\DivisionRequest;
 use App\Models\Jobdesc;
 use App\Models\Membership;
 use App\Models\Organisation;
+use App\Models\Proker;
 use App\Models\ProkerDivision;
 use App\Models\Term;
 use App\Models\User;
@@ -60,6 +62,40 @@ class DosenPeriodController extends Controller
         }
 
         return view('dosen.index', compact('org', 'terms', 'selected', 'divisions', 'hodJobdescs', 'jobdescs', 'memberships', 'carryCandidates'));
+    }
+
+    /** Read-only overview of one period: every proker with its committee, progress and division requests. */
+    public function show(Term $term)
+    {
+        $org = $this->organisation();
+        $this->ensureTerm($org, $term);
+
+        $prokers = Proker::where('organisation_id', $org->id)
+            ->where('term_id', $term->id)
+            ->with(['divisions.jobdescs', 'assignments.membership.user'])
+            ->orderBy('starts_on')
+            ->orderBy('id')
+            ->get();
+
+        // withTrashed: a removed student's name stays on the tickets they were part of.
+        $person = fn ($query) => $query->withTrashed();
+        $requests = DivisionRequest::whereIn('proker_id', $prokers->pluck('id'))
+            ->with(['fromDivision', 'toDivision', 'fromUser' => $person, 'toUser' => $person])
+            ->latest()
+            ->get()
+            ->groupBy('proker_id');
+
+        $progress = $prokers->mapWithKeys(function (Proker $proker) {
+            $hariH = $proker->starts_on ?? $proker->ends_on;
+            $jobs = $proker->divisions->flatMap->jobdescs;
+            $overdue = $hariH && $proker->status->isOpen()
+                ? $jobs->filter(fn ($job) => ! $job->done && $hariH->copy()->subDays($job->days_before)->lt(today()))->count()
+                : 0;
+
+            return [$proker->id => ['done' => $jobs->where('done', true)->count(), 'total' => $jobs->count(), 'overdue' => $overdue]];
+        });
+
+        return view('dosen.periode', compact('org', 'term', 'prokers', 'requests', 'progress'));
     }
 
     public function store(Request $request)

@@ -51,6 +51,7 @@
                                 </td>
                                 <td class="py-2 text-right">
                                     <div class="flex justify-end gap-2">
+                                        <a href="{{ route('dosen.periode.show', $term) }}" class="h-8 inline-flex items-center rounded-lg border border-line px-3 hover:bg-black/5">Detail</a>
                                         <a href="{{ route('dosen.index', ['periode' => $term->id]) }}" class="h-8 inline-flex items-center rounded-lg border border-line px-3 hover:bg-black/5">Kelola</a>
                                         @unless ($term->is_active)
                                             <form method="POST" action="{{ route('dosen.periode.activate', $term) }}">

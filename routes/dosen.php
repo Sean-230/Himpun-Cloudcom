@@ -14,6 +14,7 @@ Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->grou
     Route::post('/mahasiswa/{user}/reset-password', [DosenStudentController::class, 'resetPassword'])->withTrashed()->name('mahasiswa.reset-password');
     Route::delete('/mahasiswa/{user}', [DosenStudentController::class, 'destroy'])->withTrashed()->name('mahasiswa.destroy');
     Route::post('/periode', [DosenPeriodController::class, 'store'])->name('periode.store');
+    Route::get('/periode/{term}', [DosenPeriodController::class, 'show'])->name('periode.show');
     Route::post('/periode/{term}/aktif', [DosenPeriodController::class, 'activate'])->name('periode.activate');
     Route::post('/periode/{term}/divisi', [DosenPeriodController::class, 'storeDivision'])->name('divisi.store');
     Route::patch('/periode/{term}/divisi/{division}', [DosenPeriodController::class, 'updateDivision'])->name('divisi.update');
