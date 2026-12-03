@@ -11,7 +11,7 @@ class Access
 
     public static function me(): array
     {
-       if (Auth::check()) {
+        if (Auth::check()) {
             /** @var \App\Models\User $user */
             $user = Auth::user();
             $term = Term::where('is_active', true)->first();
@@ -21,6 +21,7 @@ class Access
                 ->when($term, fn ($q) => $q->where('term_id', $term->id))
                 ->where('status', 'active')
                 ->first();
+
             $role = match ($membership?->jobdesc?->level) {
                 'hod', 'dosen' => 'hod',
                 'koordinator' => 'koor',
@@ -28,13 +29,14 @@ class Access
             };
 
             return [
+                'id' => $user->id,
                 'role' => $role,
                 'name' => $user->name,
                 'label' => DummyData::ROLES[$role] ?? 'Anggota',
             ];
         }
 
-       if (app()->environment(['local', 'testing'])) {
+        if (app()->environment(['local', 'testing'])) {
             $role = session('demo_role');
             $name = session('demo_user');
 
@@ -42,10 +44,10 @@ class Access
                 [$role, $name] = self::DEFAULT;
             }
 
-            return ['role' => $role, 'name' => $name, 'label' => DummyData::ROLES[$role]];
+            return ['id' => null, 'role' => $role, 'name' => $name, 'label' => DummyData::ROLES[$role]];
         }
 
-        return ['role' => 'guest', 'name' => 'Tamu', 'label' => 'Tamu'];
+        return ['id' => null, 'role' => 'guest', 'name' => 'Tamu', 'label' => 'Tamu'];
     }
 
     public static function is(string ...$roles): bool
@@ -59,43 +61,23 @@ class Access
         return in_array($me['role'], ['hod', 'pj'], true) ? 'dashboard' : 'proker.index';
     }
 
-    /** HOD sees everything, a PJ the running prokers they supervise, koordinator and anggota the ones they work in. */
     public static function canSee(array $me, array $proker): bool
     {
-        return match ($me['role']) {
-            'hod' => true,
-            'pj' => $proker['pj'] === $me['name'] && $proker['status'] === 'Berjalan',
-            default => in_array(DummyData::roleIn($proker, $me['name']), ['K', 'Ko', 'A'], true),
-        };
+        return ProkerAccess::canSee($me, $proker);
     }
 
-    /** What the Proker page lists: the running ones for HOD, otherwise everything the person may open. */
     public static function listFor(array $me): array
     {
-        $prokers = DummyData::prokers();
-
-        return array_values($me['role'] === 'hod'
-            ? array_filter($prokers, fn ($p) => $p['status'] === 'Berjalan')
-            : array_filter($prokers, fn ($p) => self::canSee($me, $p)));
+        return ProkerAccess::listFor($me);
     }
 
-    /** What a person does in one proker, in words: "Koordinator Event", "Anggota Tech", "Ketupel". */
     public static function roleLabel(array $proker, string $name): string
     {
-        $in = fn (string $list) => implode(', ', array_column(array_filter($proker['divisions'], fn ($d) => in_array($name, $d[$list], true)), 'name'));
-
-        return match (DummyData::roleIn($proker, $name)) {
-            'K' => 'Ketupel',
-            'PJ' => 'PJ',
-            'Ko' => 'Koordinator '.$in('koor'),
-            'A' => 'Anggota '.$in('anggota'),
-            default => '–',
-        };
+        return ProkerAccess::roleLabel($proker, $name);
     }
 
-    /** Divisions of a proker that this person coordinates. */
     public static function divisionsCoordinated(array $proker, string $name): array
     {
-        return array_values(array_column(array_filter($proker['divisions'], fn ($d) => in_array($name, $d['koor'], true)), 'name'));
+        return ProkerAccess::divisionsCoordinated($proker, $name);
     }
 }

@@ -8,6 +8,7 @@ use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Term;
 use App\Models\User;
+
 /**
  * @mixin \Tests\TestCase
  */
@@ -56,5 +57,13 @@ trait ActsAsRole
         $this->actingAs($user);
 
         return $user;
+    }
+
+    protected function as(string $role, string $person): static
+    {
+        return $this->withoutVite()->withSession([
+            'demo_role' => $role,
+            'demo_user' => $person,
+        ]);
     }
 }
