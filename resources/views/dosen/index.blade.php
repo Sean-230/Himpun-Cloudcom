@@ -142,12 +142,53 @@
                 </form>
 
                 <div class="mt-5 border-t border-line pt-3">
-                    <h4 class="text-[13px] font-semibold">Jabatan HOD</h4>
-                    <ul class="mt-2 flex flex-wrap gap-2 text-[13px]">
-                        @foreach ($hodJobdescs as $job)
-                            <li class="rounded-full bg-black/5 px-2.5 py-0.5">{{ $job->title }}</li>
+                    <h4 class="text-[13px] font-semibold">Jabatan dan level</h4>
+                    <p class="mt-0.5 text-[13px] text-muted">Level menentukan hak akses orang yang memegang jabatan itu.</p>
+
+                    @foreach ($jobdescs->groupBy(fn ($job) => $job->division?->name ?? 'Tanpa divisi') as $group => $jobs)
+                        <h5 class="mt-3 text-[13px] text-muted">{{ $group }}</h5>
+                        @foreach ($jobs as $job)
+                            <form method="POST" action="{{ route('dosen.jabatan.update', [$selected, $job]) }}" class="mt-1.5 flex gap-2">
+                                @csrf
+                                @method('PATCH')
+                                <input type="text" name="title" required maxlength="100" value="{{ $job->title }}" aria-label="Nama jabatan {{ $job->title }}" class="h-9 min-w-0 flex-1 rounded-lg border border-line px-3 text-sm">
+                                <select name="level" aria-label="Level {{ $job->title }}" class="h-9 rounded-lg border border-line px-2 text-sm">
+                                    @foreach (\App\Models\Jobdesc::LEVELS as $level => $label)
+                                        <option value="{{ $level }}" @selected($job->level === $level)>{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <button type="submit" class="h-9 rounded-lg border border-line px-3 text-[13px] hover:bg-black/5">Simpan</button>
+                            </form>
                         @endforeach
-                    </ul>
+                    @endforeach
+
+                    <form method="POST" action="{{ route('dosen.jabatan.store', $selected) }}" class="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-frame/60 p-3 sm:grid-cols-2">
+                        @csrf
+                        <div class="sm:col-span-2">
+                            <label for="job-title" class="block text-[13px] text-muted">Jabatan baru</label>
+                            <input id="job-title" type="text" name="title" required maxlength="100" placeholder="Contoh: Treasurer" class="mt-1 h-9 w-full rounded-lg border border-line px-3 text-sm">
+                        </div>
+                        <div>
+                            <label for="job-division" class="block text-[13px] text-muted">Divisi</label>
+                            <select id="job-division" name="division_id" class="mt-1 h-9 w-full rounded-lg border border-line px-3 text-sm">
+                                <option value="">Tanpa divisi</option>
+                                @foreach ($divisions as $division)
+                                    <option value="{{ $division->id }}">{{ $division->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="job-level" class="block text-[13px] text-muted">Level</label>
+                            <select id="job-level" name="level" class="mt-1 h-9 w-full rounded-lg border border-line px-3 text-sm">
+                                @foreach (\App\Models\Jobdesc::LEVELS as $level => $label)
+                                    <option value="{{ $level }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="text-right sm:col-span-2">
+                            <button type="submit" class="h-9 rounded-lg bg-accent px-4 text-[13px] font-medium text-white">Tambah jabatan</button>
+                        </div>
+                    </form>
                 </div>
             </section>
 

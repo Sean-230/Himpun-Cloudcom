@@ -35,7 +35,6 @@ class DosenPeriodController extends Controller
         }
 
         $divisions = collect();
-        $hodJobdescs = collect();
         $jobdescs = collect();
         $memberships = collect();
         $carryCandidates = collect();
@@ -43,7 +42,6 @@ class DosenPeriodController extends Controller
         if ($selected) {
             $divisions = Division::where('term_id', $selected->id)->withCount('memberships')->orderBy('name')->get();
             $jobdescs = Jobdesc::with('division')->where('term_id', $selected->id)->orderBy('id')->get();
-            $hodJobdescs = $jobdescs->whereNull('division_id')->values();
 
             $memberships = Membership::with(['user', 'division', 'jobdesc'])
                 ->withCount('prokerAssignments')
@@ -61,7 +59,7 @@ class DosenPeriodController extends Controller
                 ->get();
         }
 
-        return view('dosen.index', compact('org', 'terms', 'selected', 'divisions', 'hodJobdescs', 'jobdescs', 'memberships', 'carryCandidates'));
+        return view('dosen.index', compact('org', 'terms', 'selected', 'divisions', 'jobdescs', 'memberships', 'carryCandidates'));
     }
 
     /** Read-only overview of one period: every proker with its committee, progress and division requests. */
@@ -179,11 +177,11 @@ class DosenPeriodController extends Controller
             'name' => ['required', 'string', 'max:100', Rule::unique('divisions', 'name')->where('organisation_id', $org->id)->where('term_id', $term->id)],
         ]);
 
-        Division::create([
+        DB::transaction(fn () => Division::create([
             'organisation_id' => $org->id,
             'term_id' => $term->id,
             'name' => trim($data['name']),
-        ]);
+        ])->addDefaultJobdescs());
 
         return back()->with('success', 'Divisi berhasil ditambahkan.');
     }
@@ -223,6 +221,42 @@ class DosenPeriodController extends Controller
         });
 
         return back()->with('success', 'Divisi berhasil dihapus.');
+    }
+
+    public function storeJobdesc(Request $request, Term $term)
+    {
+        $org = $this->organisation();
+        $this->ensureTerm($org, $term);
+
+        $data = $request->validate([
+            'division_id' => ['nullable', 'integer', Rule::exists('divisions', 'id')->where('term_id', $term->id)],
+            'title' => ['required', 'string', 'max:100'],
+            'level' => ['required', Rule::in(array_keys(Jobdesc::LEVELS))],
+        ]);
+
+        Jobdesc::create([
+            'organisation_id' => $org->id,
+            'term_id' => $term->id,
+            'division_id' => $data['division_id'] ?? null,
+            'title' => $data['title'],
+            'level' => $data['level'],
+        ]);
+
+        return back()->with('success', 'Jabatan ditambahkan.');
+    }
+
+    public function updateJobdesc(Request $request, Term $term, Jobdesc $jobdesc)
+    {
+        $org = $this->organisation();
+        $this->ensureTerm($org, $term);
+        abort_unless($jobdesc->organisation_id == $org->id && $jobdesc->term_id == $term->id, 404);
+
+        $jobdesc->update($request->validate([
+            'title' => ['required', 'string', 'max:100'],
+            'level' => ['required', Rule::in(array_keys(Jobdesc::LEVELS))],
+        ]));
+
+        return back()->with('success', 'Jabatan diperbarui.');
     }
 
     public function storeStudent(Request $request, Term $term)

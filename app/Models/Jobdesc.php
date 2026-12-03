@@ -20,6 +20,9 @@ class Jobdesc extends Model
         'Asisten Secretary',
     ];
 
+    /** Level => label. The level decides what the holder may do (see App\Support\Access). */
+    public const LEVELS = ['hod' => 'HOD', 'koordinator' => 'Koor', 'staff' => 'Anggota', 'dosen' => 'Dosen'];
+
     protected $fillable = [
         'organisation_id',
         'term_id',

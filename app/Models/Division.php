@@ -36,4 +36,17 @@ class Division extends Model
     {
         return $this->hasMany(Membership::class);
     }
+
+    /** A new division needs titles, otherwise nobody can be placed in it. */
+    public function addDefaultJobdescs(): void
+    {
+        foreach (['Koordinator' => 'koordinator', 'Anggota' => 'staff'] as $title => $level) {
+            $this->jobdescs()->create([
+                'organisation_id' => $this->organisation_id,
+                'term_id' => $this->term_id,
+                'title' => $title,
+                'level' => $level,
+            ]);
+        }
+    }
 }

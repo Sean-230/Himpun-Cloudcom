@@ -19,6 +19,8 @@ Route::middleware(['auth', 'role:dosen'])->prefix('dosen')->name('dosen.')->grou
     Route::post('/periode/{term}/divisi', [DosenPeriodController::class, 'storeDivision'])->name('divisi.store');
     Route::patch('/periode/{term}/divisi/{division}', [DosenPeriodController::class, 'updateDivision'])->name('divisi.update');
     Route::delete('/periode/{term}/divisi/{division}', [DosenPeriodController::class, 'destroyDivision'])->name('divisi.destroy');
+    Route::post('/periode/{term}/jabatan', [DosenPeriodController::class, 'storeJobdesc'])->name('jabatan.store');
+    Route::patch('/periode/{term}/jabatan/{jobdesc}', [DosenPeriodController::class, 'updateJobdesc'])->name('jabatan.update');
     Route::post('/periode/{term}/mahasiswa', [DosenPeriodController::class, 'storeStudent'])->name('mahasiswa.store');
     Route::post('/periode/{term}/mahasiswa/bawa', [DosenPeriodController::class, 'carryStudent'])->name('mahasiswa.carry');
     Route::delete('/periode/{term}/keanggotaan/{membership}', [DosenPeriodController::class, 'destroyMembership'])->name('keanggotaan.destroy');

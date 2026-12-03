@@ -152,7 +152,7 @@ Route::middleware(['auth', 'role:hod'])->group(function () use ($masterScope) {
             'organisation_id' => $term->organisation_id,
             'term_id' => $term->id,
             'name' => $validated['name'],
-        ]);
+        ])->addDefaultJobdescs();
 
         return back()->with('success', 'Divisi berhasil ditambahkan.');
     })->name('divisions.store');
