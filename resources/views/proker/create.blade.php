@@ -37,25 +37,23 @@
         <input type="hidden" name="location" :value="form.lokasi">
         <input type="hidden" name="ketupel_membership_id" :value="form.ketupel">
         <input type="hidden" name="pj_membership_id" :value="form.pj">
-        <div style="display: none;">
-            <template x-for="(div, di) in divisions.filter(d => d.on)" :key="'post-' + div.name">
-                <div>
-                    <input type="hidden" :name="`divisions[${di}][name]`" :value="div.name">
-                    <template x-for="(id, ki) in div.koor" :key="'k-' + id">
-                        <input type="hidden" :name="`divisions[${di}][koor][${ki}]`" :value="id">
-                    </template>
-                    <template x-for="(id, ai) in div.anggota" :key="'a-' + id">
-                        <input type="hidden" :name="`divisions[${di}][anggota][${ai}]`" :value="id">
-                    </template>
-                    <template x-for="(j, ji) in div.jobdesc" :key="'j-' + j.id">
-                        <div>
-                            <input type="hidden" :name="`divisions[${di}][jobdesc][${ji}][title]`" :value="j.title">
-                            <input type="hidden" :name="`divisions[${di}][jobdesc][${ji}][h]`" :value="j.h">
-                        </div>
-                    </template>
-                </div>
-            </template>
-        </div>
+        <template x-for="(div, di) in active" :key="'post-' + div.name">
+            <div>
+                <input type="hidden" :name="`divisions[${di}][name]`" :value="div.name">
+                <template x-for="(id, ki) in div.koor" :key="'k-' + id">
+                    <input type="hidden" :name="`divisions[${di}][koor][${ki}]`" :value="id">
+                </template>
+                <template x-for="(id, ai) in div.anggota" :key="'a-' + id">
+                    <input type="hidden" :name="`divisions[${di}][anggota][${ai}]`" :value="id">
+                </template>
+                <template x-for="(j, ji) in div.jobdesc" :key="'j-' + j.id">
+                    <div>
+                        <input type="hidden" :name="`divisions[${di}][jobdesc][${ji}][title]`" :value="j.title">
+                        <input type="hidden" :name="`divisions[${di}][jobdesc][${ji}][h]`" :value="j.h">
+                    </div>
+                </template>
+            </div>
+        </template>
         <div class="flex min-w-0 flex-col gap-4">
             <section class="rounded-xl border border-line p-5">
                 <h2 class="text-base font-semibold">Informasi proker</h2>
@@ -216,9 +214,9 @@
                 </dl>
 
                 <div class="mt-4 border-t border-line pt-4">
-                    <p x-show="divisions.filter(d => d.on).length === 0" class="text-muted">Belum ada divisi dipilih.</p>
+                    <p x-show="active.length === 0" class="text-muted">Belum ada divisi dipilih.</p>
                     <ul class="flex flex-col gap-3">
-                        <template x-for="div in divisions.filter(d => d.on)" :key="div.name">
+                        <template x-for="div in active" :key="div.name">
                             <li>
                                 <p class="font-medium" x-text="div.name"></p>
                                 <p class="text-[13px]" :class="div.koor.length ? '' : 'text-muted'"

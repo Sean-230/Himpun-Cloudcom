@@ -4,12 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'Himpun')</title>
-    <meta name="csrf-token" content="{{ csrf_token() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 @php
     // Pending requests: everything for the HOD, only the ones addressed to you for a koordinator.
-    $pendingReqCount = \App\Models\DivisionRequest::pendingCountFor($me);
+    $pendingReqCount = collect(session('division_requests', \App\Support\DummyData::divisionRequests()))
+        ->where('status', 'Menunggu')
+        ->when($me['role'] === 'koor', fn ($c) => $c->where('ke_koor', $me['name']))
+        ->count();
 
     // [label, icon, href, count, roles allowed to see it]
     $nav = collect([
