@@ -34,8 +34,9 @@ class Proker extends Model
     {
         return [
             'status' => ProkerStatus::class,
-            'starts_on' => 'date',
-            'ends_on' => 'date',
+            // Plain dates: a timestamp would be serialised in UTC and show one day early in WIB.
+            'starts_on' => 'date:Y-m-d',
+            'ends_on' => 'date:Y-m-d',
         ];
     }
 

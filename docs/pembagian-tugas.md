@@ -10,7 +10,7 @@ Points are relative effort (1 = small, 5 = a solid chunk of work), not hours.
 |---|---|---|---|
 | Theme | Auth, `/register`, Dosen Pembina 2-Tab Dashboard & HOD/PJ Dashboards | Database overhaul, Proker creation, Supabase, CI/CD & AI | Division requests, proker list & detail, student proker summary |
 | Already merged / built | ~17 pts merged on `main` (`7ed1137`) | 6 pts built on `Sean` (2.1 schema + Supabase DB live) | ~3 pts drafted on `origin/dzaky` (`e847c4d`) |
-| **Remaining points** | **20** | **7** | **15** |
+| **Remaining points** | **14** | **7** | **0** |
 | Why this person | Owns identity, `/register`, terms/divisions/members & dashboards | Owns proker schema/create, Supabase/CI & AI | Owns division requests, `ProkerAccess` & proker detail |
 
 ## 🤖 Mandatory Rules for AI Coding Agents (BB, Sean & Dzacky)
@@ -51,7 +51,7 @@ Tiap orang membuat file route-nya sendiri lalu menambah 1 baris `require __DIR__
 
 ---
 
-## Part 1: BB — Auth, `/register`, Dosen Pembina Dashboard & Dashboards (20 remaining pts)
+## Part 1: BB — Auth, `/register`, Dosen Pembina Dashboard & Dashboards (14 remaining pts)
 
 **Already merged on `main` (`7ed1137`):**
 - [x] Models `Organisation`, `Term`, `Division`, `Membership`, `Jobdesc` + `OrganisationSeeder` (42 members, 6 divisions, 1 term)
@@ -63,7 +63,7 @@ Tiap orang membuat file route-nya sendiri lalu menambah 1 baris `require __DIR__
 - [ ] **1.1 Auth, `/register` Activation & Roles (4 pts):** Protect app routes with `auth` so guests redirect to `/login`; build `/register` (`Nama`, `NIM`, `Email`, `Password`, `Confirm Password`) matching pre-registered `users` (`password = null`, `activated_at = null`); separate `role = 'dosen'` (via `organisations.advisor_user_id`) from `hod`; resolve per-proker roles (`pj`, `koor`, `ketupel`) from `proker_assignments`; memoize `Access::me()`.
 - [ ] **1.2 Account Menu, Local Switcher & Security (3 pts):** Sign In / Sign Out in `layouts/app.blade.php`; return 404 on `/peran` & hide switcher outside `local`; wire pending request badge via `DivisionRequest::pendingCountFor($me)`; add `throttle:5,1` on `/login`, `SESSION_SECURE_COOKIE`, HSTS/CSP headers; make `/anggota` search case-insensitive on Postgres (`LOWER(...)`); scope `/divisi` & `/jobdesc` PATCH to active term/org; delete dead `adminView.blade.php`.
 - [ ] **1.3 Auth & Master-Data Tests (3 pts):** Add `ActsAsRole` helper, fix the 17 failing PHPUnit tests on `main`, fix `AccessTest:L82`, delete `tests/Unit/ExampleTest.php`, and add feature tests for `/login`, `/register`, `/anggota`, `/divisi`, `/jobdesc`, and Dosen Pembina guards.
-- [ ] **1.4 Dosen Pembina 2-Tab Dashboard (6 pts):**
+- [x] **1.4 Dosen Pembina 2-Tab Dashboard (6 pts):**
   - *Tab 1 (Periode `25/26`, `26/27`, `27/28`, ...):* Create new periods with default **6 flexible HOD slots** (`Jobdesc::DEFAULT_HOD_TITLES`: President, Vice President, Bendahara, Asisten Bendahara, Secretary, Asisten Secretary) + optional copy of previous period's divisions; freely add/rename/remove divisions & adjust member counts per division; add new students (`Nama`, `NIM`, `Email` → pre-registered) or carry over returning students from past periods (reuses existing `User` account).
   - *Tab 2 (Daftar Mahasiswa):* Master student directory across periods with search/filters; **Detail / Rangkuman Mahasiswa** (memberships, jobdescs, active & past prokers + roles via `ProkerAccess::summaryForUser()`); **Reset Password** (clears `password` + `activated_at` + sessions so student re-registers at `/register`); **Smart Delete** (hard delete if no proker history; soft delete via `users.deleted_at` + deactivate memberships if has proker history).
 - [ ] **1.5 Live HOD & PJ Dashboards (4 pts · *rebalanced from Dzacky*):** Move `dashboard.blade.php` & `dashboard-pj.blade.php` off `DummyData`; fix division-by-zero & null crashes on empty DB; fix `"-N hari"` / `"hari ini"` bug on past Hari-H; use `ProkerStatus` enum; fold/retire duplicate static `/admin`; add dashboard tests.
@@ -90,7 +90,7 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 
 ---
 
-## Part 3: Dzacky — Division Requests, Proker List & Proker Detail (15 remaining pts)
+## Part 3: Dzacky — Division Requests, Proker List & Proker Detail (0 remaining pts)
 
 **Drafted on `origin/dzaky` (`e847c4d`):**
 - [x] `division_requests` migration (`2026_12_01_300000`), `DivisionRequest` model, `DivisionRequestPolicy`, `StoreDivisionRequest`, `UpdateDivisionRequestStatusRequest`
@@ -98,10 +98,10 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 **Remaining features:**
 - [x] **3.1 Division Requests Backend (3 pts):** Wire `DivisionRequestController` + `routes/request.php` to DB; enforce sender coordinates `from_division`, receiver-only answers, valid status transitions (`Menunggu → Diproses/Ditolak`, `Diproses → Selesai`), validated divisions, DB IDs; expose `DivisionRequest::pendingCountFor(array $me): int`.
 - [x] **3.2 Division Requests UI & XSS Fixes (2 pts):** Replace `'{{ old(...) }}'` and raw Blade interpolation inside Alpine attributes (`request/index.blade.php:L32-34,L84`) with `@js(...)`; remove unused `$aktifProkers`; keyboard-friendly tabs.
-- [ ] **3.3 Division Requests Tests & `RequestSeeder` (2 pts):** Feature tests covering every rule (sender/receiver/status/403s) + `RequestSeeder`.
-- [ ] **3.4 Live Proker List & `ProkerAccess` (5 pts):** Move `canSee`, `listFor`, `roleLabel`, `divisionsCoordinated` onto Eloquent in `App\Support\ProkerAccess`; add `ProkerAccess::summaryForUser(User $user)` (returns active/past prokers, divisions & roles for BB's Dosen Pembina Tab 2 student detail); move `proker/index.blade.php` off `DummyData` using `ProkerStatus` enum (after Sean's 2.1).
-- [ ] **3.5 Live Proker Detail (5 pts):** Move `proker/show.blade.php` off `DummyData`; add endpoints to tick/add/delete `ProkerDivisionJobdesc` and add/delete `ProkerMeeting` (HOD only, 403 for PJ/Koordinator/Anggota) with a "Saved" indicator.
-- [ ] **3.6 Proker List & Detail Tests (3 pts):** Feature tests for `/proker`, `/proker/{id}`, `summaryForUser()`, jobdesc/meeting CRUD & 403 guards; keep `tests/js/proker-detail.test.mjs` green.
+- [x] **3.3 Division Requests Tests & `RequestSeeder` (2 pts):** Feature tests covering every rule (sender/receiver/status/403s) + `RequestSeeder`.
+- [x] **3.4 Live Proker List & `ProkerAccess` (5 pts):** Move `canSee`, `listFor`, `roleLabel`, `divisionsCoordinated` onto Eloquent in `App\Support\ProkerAccess`; add `ProkerAccess::summaryForUser(User $user)` (returns active/past prokers, divisions & roles for BB's Dosen Pembina Tab 2 student detail); move `proker/index.blade.php` off `DummyData` using `ProkerStatus` enum (after Sean's 2.1).
+- [x] **3.5 Live Proker Detail (5 pts):** Move `proker/show.blade.php` off `DummyData`; add endpoints to tick/add/delete `ProkerDivisionJobdesc` and add/delete `ProkerMeeting` (HOD only, 403 for PJ/Koordinator/Anggota) with a "Saved" indicator.
+- [x] **3.6 Proker List & Detail Tests (3 pts):** Feature tests for `/proker`, `/proker/{id}`, `summaryForUser()`, jobdesc/meeting CRUD & 403 guards; keep `tests/js/proker-detail.test.mjs` green.
 
 Dzacky finishes 3.1–3.3 first (independent), then starts 3.4–3.6 right after Sean's 2.1 merges.
 

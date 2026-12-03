@@ -10,7 +10,18 @@
     $own = in_array($me['role'], ['koor', 'anggota'], true);
     $rp = fn (int $n) => 'Rp '.number_format($n, 0, ',', '.');
     $tgl = fn ($d) => $d ? $d->format('d M Y') : '-';
-    $left = fn ($d) => $d ? ($d->isPast() ? 'sudah lewat' : now()->diffInDays($d).' hari lagi') : '-';
+    $left = function ($d) {
+        if (! $d) {
+            return '-';
+        }
+        $days = (int) today()->diffInDays($d);
+
+        return match (true) {
+            $days < 0 => 'sudah lewat',
+            $days === 0 => 'hari ini',
+            default => $days.' hari lagi',
+        };
+    };
     
     $pill = [
         'Berjalan' => 'bg-[#e6f4ec] text-good',

@@ -183,7 +183,7 @@ flowchart RL
 
 Himpun is built by three people. After BB's first milestone merged (`7ed1137`), the **remaining work** was rebalanced to **18 points each** so everyone works in parallel with zero file conflicts. Full contracts, migration ranges, and the file-ownership map are in [`docs/pembagian-tugas.md`](docs/pembagian-tugas.md).
 
-### 1. BB — Access, Dosen Pembina Dashboard, `/register` & Dashboards *(20 pts remaining)*
+### 1. BB — Access, Dosen Pembina Dashboard, `/register` & Dashboards *(14 pts remaining)*
 - **Already merged on `main`:**
   - [x] Organisation, Term, Division, Membership & Jobdesc models + `OrganisationSeeder` (42 members)
   - [x] Login & Logout (`/login`, `/logout`)
@@ -193,7 +193,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
   - [ ] **Auth, `/register` Activation & Roles (4 pts):** Protect routes with `auth`, build `/register` (`Nama`, `NIM`, `Email`, `Password`, `Confirm Password`) to claim pre-registered accounts, separate `role = 'dosen'` (via `organisations.advisor_user_id`), resolve per-proker roles (`pj`, `koor`, `ketupel`) from `proker_assignments`
   - [ ] **Account Menu, Local Switcher & Security (3 pts):** Sign In / Sign Out in header, 404 on `/peran` outside `local`, `throttle:5,1` on `/login`, `SESSION_SECURE_COOKIE`, HSTS/CSP headers, Postgres case-insensitive `/anggota` search, org-scoped edits, delete `adminView.blade.php`
   - [ ] **Auth & Master-Data Tests (3 pts):** `ActsAsRole` helper, fix the 17 failing PHPUnit tests on `main`, add tests for `/login`, `/register`, `/anggota`, `/divisi`, `/jobdesc`, and Dosen Pembina guards
-  - [ ] **Dosen Pembina 2-Tab Dashboard (6 pts):**
+  - [x] **Dosen Pembina 2-Tab Dashboard (6 pts):**
     - *Tab 1 (Periode):* List/create periods (`25/26`, `26/27`, `27/28`), flexible default 6 HOD slots + custom divisions per period, add/remove students (new pre-register or carry-over from past term)
     - *Tab 2 (Daftar Mahasiswa):* Master directory across periods with student detail summary (jobdescs + active/past prokers via `ProkerAccess::summaryForUser()`), **Reset Password** (clears `password` & `activated_at` so student re-registers), and **Smart Delete** (hard delete if no proker history; soft delete if has history)
   - [ ] **Live HOD & PJ Dashboards (4 pts):** Move `/dashboard` off `DummyData`, fix empty-DB divide-by-zero & past Hari-H labels, fold/retire duplicate static `/admin`, add dashboard tests
@@ -212,16 +212,16 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
   - [ ] **AI Integration (3 pts):** Build and integrate Himpun's AI feature(s) (scope & provider to be finalized)
   - [ ] **Docs & Final Cleanup (1 pt):** `docs/DEPLOY.md`, keep `README.md` current, delete `welcome.blade.php`, and closing PR deleting `DummyData.php`
 
-### 3. Dzacky — Division Requests, Proker List & Proker Detail *(15 pts remaining)*
+### 3. Dzacky — Division Requests, Proker List & Proker Detail *(0 pts remaining)*
 - **Drafted on `dzaky` branch:**
   - [x] `division_requests` migration, `DivisionRequest` model, policy & Form Requests
 - **Remaining features:**
   - [x] **Division Requests Backend (3 pts):** Wire controller & routes to DB, enforce sender/receiver rules & valid status order, add `DivisionRequest::pendingCountFor()`
   - [x] **Division Requests UI Fixes (2 pts):** Fix XSS by replacing `'{{ old(...) }}'` with `@js(...)` in `request/index.blade.php`, drop unused variables, keyboard-friendly tabs
-  - [ ] **Division Requests Tests & Seeder (2 pts):** Feature tests for every rule + `RequestSeeder`
-  - [ ] **Live Proker List & `ProkerAccess` (5 pts):** Move proker visibility logic to DB (`App\Support\ProkerAccess`), add `ProkerAccess::summaryForUser(User $user)` (for Dosen Pembina's Tab 2 student detail), and wire `/proker` using `ProkerStatus` enum
-  - [ ] **Live Proker Detail (5 pts):** Move `/proker/{id}` off `DummyData` and save ticked/added/removed jobdescs & weekly meetings (HOD only, 403 for others)
-  - [ ] **Proker List & Detail Tests (3 pts):** PHP feature tests for `/proker`, `/proker/{id}`, `summaryForUser()` & write guards + keep `proker-detail.test.mjs` green
+  - [x] **Division Requests Tests & Seeder (2 pts):** Feature tests for every rule + `RequestSeeder`
+  - [x] **Live Proker List & `ProkerAccess` (5 pts):** Move proker visibility logic to DB (`App\Support\ProkerAccess`), add `ProkerAccess::summaryForUser(User $user)` (for Dosen Pembina's Tab 2 student detail), and wire `/proker` using `ProkerStatus` enum
+  - [x] **Live Proker Detail (5 pts):** Move `/proker/{id}` off `DummyData` and save ticked/added/removed jobdescs & weekly meetings (HOD only, 403 for others)
+  - [x] **Proker List & Detail Tests (3 pts):** PHP feature tests for `/proker`, `/proker/{id}`, `summaryForUser()` & write guards + keep `proker-detail.test.mjs` green
 
 **Route jobdesc:**
 - **BB:** `routes/auth.php`, `routes/dosen.php`, `routes/dashboard.php` (`/`, `/login`, `/logout`, `/register`, `/peran`, `/admin`, `/anggota`, `/divisi`, `/jobdesc`, `/dosen/*`, `/dashboard`)
@@ -252,12 +252,13 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Authentication & RBAC** (`/login`, `/logout`, `Access::me()`) | 🟡 Login exists; needs `auth` guards, per-proker roles, local-only `/peran`, security headers & test fixes | BB |
 | **Organisation, members & divisions** (`/anggota`, `/divisi`, `/jobdesc`, `OrganisationSeeder`) | 🟢 Merged on `main`; needs Postgres case-insensitive search, org-scoping & tests | BB |
 | **Admin console** (`/admin`) | 🟡 Integrated in `layouts.app` with `role:hod`, still hardcoded JS data | BB |
-| **Dashboards** (HOD & PJ views) | 🟡 Prototype on dummy data | BB |
+| **Dashboards** (HOD & PJ views) | 🟡 HOD dashboard reads the database; PJ view still on dummy data | BB |
+| **Dosen Pembina** (`/dosen` periods, divisions & student directory) | 🟢 Database-backed, with feature tests | BB |
 | **Proker models, migrations & `ProkerStatus`** | 🟢 Built on `Sean` branch (ready for PR 2.1) | Sean |
 | **Proker create** (`POST /proker`, form wiring, `ProkerSeeder`) | 🟢 Saved to the database with server rules; `ProkerSeeder` not yet run on Supabase | Sean |
-| **Jobdesc targets & weekly meetings** | 🟡 Tables & models built on `Sean`; screens still on dummy data | Sean (tables), Dzacky (screens) |
-| **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟡 Prototype on dummy data | Dzacky |
-| **Division requests** (koordinator to koordinator) | 🟢 Database-backed with UI fixes (not browser-tested); more tests pending | Dzacky |
+| **Jobdesc targets & weekly meetings** | 🟢 Saved to the database from the proker detail page | Sean (tables), Dzacky (screens) |
+| **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟢 Database-backed, with feature tests | Dzacky |
+| **Division requests** (koordinator to koordinator) | 🟢 Database-backed, with feature tests | Dzacky |
 | **AI integration** | ⚪ Planned | Sean |
 | **Oprec, Pulse, Approvals, Budget, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 

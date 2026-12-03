@@ -154,6 +154,7 @@ Route::middleware(['auth', 'role:hod'])->group(function () {
 
         Division::create([
             'organisation_id' => $org->id,
+            'term_id' => Term::where('organisation_id', $org->id)->where('is_active', true)->value('id'),
             'name' => $validated['name'],
         ]);
 
@@ -181,6 +182,7 @@ Route::middleware(['auth', 'role:hod'])->group(function () {
 
         Jobdesc::create([
             'organisation_id' => $org->id,
+            'term_id' => Term::where('organisation_id', $org->id)->where('is_active', true)->value('id'),
             'division_id' => $validated['division_id'] ?: null,
             'title' => $validated['title'],
             'level' => $validated['level'],

@@ -9,6 +9,8 @@
         <p class="mt-0.5 text-muted">Periode, divisi, dan mahasiswa · {{ $org->name }}</p>
     </div>
 
+    @include('dosen._tabs', ['active' => 'periode'])
+
     @if (session('success'))
         <div class="rounded-xl border border-line bg-[#e6f4ec] px-4 py-3 text-[13px] text-good">{{ session('success') }}</div>
     @endif

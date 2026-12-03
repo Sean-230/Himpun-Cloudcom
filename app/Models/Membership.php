@@ -22,7 +22,8 @@ class Membership extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        // A safe-deleted student keeps their proker history, so pages must still be able to name them.
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function organisation(): BelongsTo

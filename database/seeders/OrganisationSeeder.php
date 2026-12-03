@@ -46,10 +46,12 @@ class OrganisationSeeder extends Seeder
 
         $divisions = [];
         foreach ($standingDivisions as $divName) {
-            $divisions[$divName] = Division::firstOrCreate([
-                'organisation_id' => $org->id,
-                'name' => $divName,
-            ]);
+            // Adopts a row seeded earlier without a period instead of creating a twin.
+            $division = Division::where(['organisation_id' => $org->id, 'name' => $divName])
+                ->where(fn ($q) => $q->where('term_id', $term->id)->orWhereNull('term_id'))
+                ->first() ?? new Division(['organisation_id' => $org->id, 'name' => $divName]);
+            $division->fill(['term_id' => $term->id])->save();
+            $divisions[$divName] = $division;
         }
 
         $defaultPassword = Hash::make('password');
@@ -64,19 +66,20 @@ class OrganisationSeeder extends Seeder
                 default => 'staff',
             };
 
-            $jobdesc = Jobdesc::firstOrCreate(
-                [
-                    'organisation_id' => $org->id,
-                    'division_id' => $division?->id,
-                    'title' => $member['jabatan'],
-                    'level' => $level,
-                ],
-                [
+            $keys = [
+                'organisation_id' => $org->id,
+                'division_id' => $division?->id,
+                'title' => $member['jabatan'],
+                'level' => $level,
+            ];
+            $jobdesc = Jobdesc::where($keys)
+                ->where(fn ($q) => $q->where('term_id', $term->id)->orWhereNull('term_id'))
+                ->first() ?? new Jobdesc($keys + [
                     'description' => $isHod
                         ? "Executive Board — {$member['jabatan']}"
                         : "{$member['jabatan']} Divisi {$member['divisi']}",
-                ]
-            );
+                ]);
+            $jobdesc->fill(['term_id' => $term->id])->save();
 
             $emailSlug = Str::slug($member['name'], '.');
 
