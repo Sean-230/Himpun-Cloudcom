@@ -7,14 +7,12 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 @php
-    // Pending requests: everything for the HOD, only the ones addressed to you for a koordinator.
-    $pendingReqCount = collect(session('division_requests', \App\Support\DummyData::divisionRequests()))
-        ->where('status', 'Menunggu')
-        ->when($me['role'] === 'koor', fn ($c) => $c->where('ke_koor', $me['name']))
-        ->count();
+    // Pending requests addressed to the logged-in user (0 for guests).
+    $pendingReqCount = \App\Models\DivisionRequest::pendingCountFor($me);
 
     // [label, icon, href, count, roles allowed to see it]
     $nav = collect([
+        ['Periode', 'grid', route('dosen.index'), null, ['dosen']],
         ['Ringkasan', 'home', route('dashboard'), null, ['hod', 'pj']],
         ['Proker', 'flag', route('proker.index'), null, ['hod', 'pj']],
         ['Proker saya', 'flag', route('proker.index'), null, ['koor', 'anggota']],

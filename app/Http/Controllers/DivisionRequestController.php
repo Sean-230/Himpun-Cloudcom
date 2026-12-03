@@ -2,37 +2,39 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\DivisionRequest;
-use App\Models\Proker;
-use App\Models\ProkerAssignment;
 use App\Http\Requests\StoreDivisionRequest;
 use App\Http\Requests\UpdateDivisionRequestStatusRequest;
+use App\Models\Division;
+use App\Models\DivisionRequest;
+use App\Models\ProkerAssignment;
+use App\Models\User;
+use App\Support\Access;
+use App\Support\DummyData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 
 class DivisionRequestController extends Controller
 {
     public function index()
     {
-        $me = \App\Support\Access::me();
-        
+        $me = Access::me();
+
         $isHod = $me['role'] === 'hod';
         $isKoor = $me['role'] === 'koor';
 
-        if (!$isHod && !$isKoor) {
+        if (! $isHod && ! $isKoor) {
             abort(403, 'Hanya HOD dan Koordinator yang dapat mengakses halaman ini.');
         }
 
-        $user = Auth::user() ?? \App\Models\User::where('name', $me['name'])->first();
+        $user = Auth::user() ?? User::where('name', $me['name'])->first();
 
         // Data divisions for filters & form
-        $divisions = \App\Models\Division::all();
+        $divisions = Division::all();
         if ($divisions->isEmpty()) {
-            $divisions = collect(\App\Support\DummyData::divisionDefs())->map(fn($d) => (object)['id' => $d['name'], 'name' => $d['name']]);
+            $divisions = collect(DummyData::divisionDefs())->map(fn ($d) => (object) ['id' => $d['name'], 'name' => $d['name']]);
         }
 
-        if (!$user) {
+        if (! $user) {
             return view('request.index', [
                 'sentRequests' => collect(),
                 'receivedRequests' => collect(),
@@ -46,11 +48,11 @@ class DivisionRequestController extends Controller
 
         $sentRequestsQuery = DivisionRequest::with(['proker', 'fromDivision', 'toDivision', 'toUser'])
             ->latest();
-        
+
         $receivedRequestsQuery = DivisionRequest::with(['proker', 'fromDivision', 'toDivision', 'fromUser'])
             ->latest();
 
-        if (!$isHod) {
+        if (! $isHod) {
             $sentRequestsQuery->where('from_user_id', $user->id);
             $receivedRequestsQuery->where('to_user_id', $user->id);
         }
@@ -77,20 +79,20 @@ class DivisionRequestController extends Controller
             'me' => $me,
             'isKoor' => $me['role'] === 'koor',
             'canCreate' => $me['role'] === 'koor' && $myCoordinatedProkers->isNotEmpty(),
-            'user' => $user
+            'user' => $user,
         ]);
     }
 
     public function store(StoreDivisionRequest $request)
     {
-        $me = \App\Support\Access::me();
-        $user = Auth::user() ?? \App\Models\User::where('name', $me['name'])->first();
+        $me = Access::me();
+        $user = Auth::user() ?? User::where('name', $me['name'])->first();
         $validated = $request->validated();
 
-        if (!$user) {
+        if (! $user) {
             abort(403, 'User tidak ditemukan.');
         }
-        
+
         // Only Koordinator can create division requests (per requirement)
         if ($me['role'] !== 'koor') {
             abort(403, 'Hanya Koordinator yang dapat mengirim request.');
@@ -100,7 +102,6 @@ class DivisionRequestController extends Controller
             ->where('status', 'active')
             ->pluck('id');
 
-
         // Enforce sender coordinates from_division:
         // The user must be a Koordinator in the 'from_proker_division_id'
         $isKoordinator = ProkerAssignment::where('proker_id', $validated['proker_id'])
@@ -109,7 +110,7 @@ class DivisionRequestController extends Controller
             ->where('role', ProkerAssignment::ROLE_KOORDINATOR)
             ->exists();
 
-        if (!$isKoordinator) {
+        if (! $isKoordinator) {
             return back()->withErrors(['from_proker_division_id' => 'Anda harus menjadi koordinator divisi pengirim.'])->withInput();
         }
 
@@ -119,7 +120,7 @@ class DivisionRequestController extends Controller
             ->where('role', ProkerAssignment::ROLE_KOORDINATOR)
             ->first();
 
-        if (!$receiver) {
+        if (! $receiver) {
             return back()->withErrors(['to_proker_division_id' => 'Divisi tujuan tidak memiliki koordinator.'])->withInput();
         }
 
@@ -140,11 +141,13 @@ class DivisionRequestController extends Controller
 
     public function updateStatus(UpdateDivisionRequestStatusRequest $request, DivisionRequest $divisionRequest)
     {
-        $me = \App\Support\Access::me();
-        $user = Auth::user() ?? \App\Models\User::where('name', $me['name'])->first();
+        $me = Access::me();
+        $user = Auth::user() ?? User::where('name', $me['name'])->first();
         $newStatus = $request->validated()['status'];
 
-        if (!$user) abort(403);
+        if (! $user) {
+            abort(403);
+        }
 
         // Enforce receiver-only answers
         if ((int) $divisionRequest->to_user_id !== (int) $user->id) {
@@ -152,7 +155,7 @@ class DivisionRequestController extends Controller
         }
 
         // Enforce valid status transitions
-        if (!$divisionRequest->canTransitionTo($newStatus)) {
+        if (! $divisionRequest->canTransitionTo($newStatus)) {
             return back()->withErrors(['status' => "Transisi status dari {$divisionRequest->status} ke {$newStatus} tidak valid."]);
         }
 

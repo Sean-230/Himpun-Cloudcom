@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Division;
 use App\Models\DivisionRequest;
 use App\Models\Jobdesc;
 use App\Models\Membership;
@@ -20,9 +19,13 @@ class DivisionRequestControllerTest extends TestCase
     use RefreshDatabase;
 
     protected $user;
+
     protected $term;
+
     protected $proker;
+
     protected $fromDiv;
+
     protected $toDiv;
 
     protected function setUp(): void
@@ -44,7 +47,7 @@ class DivisionRequestControllerTest extends TestCase
         ]);
 
         $this->user = User::factory()->create();
-        
+
         $jobdesc = Jobdesc::create([
             'organisation_id' => $org->id,
             'title' => 'Koordinator',

@@ -2,15 +2,13 @@
 
 namespace Database\Seeders;
 
-use App\Models\Division;
-use App\Models\Membership;
+use App\Models\DivisionRequest;
 use App\Models\Organisation;
 use App\Models\Proker;
 use App\Models\ProkerAssignment;
 use App\Models\ProkerDivision;
 use App\Models\Term;
 use App\Models\User;
-use App\Models\DivisionRequest;
 use Illuminate\Database\Seeder;
 
 class RequestSeeder extends Seeder
@@ -18,10 +16,14 @@ class RequestSeeder extends Seeder
     public function run(): void
     {
         $org = Organisation::where('slug', 'su-imt')->first();
-        if (!$org) return;
-        
+        if (! $org) {
+            return;
+        }
+
         $term = Term::where('organisation_id', $org->id)->where('is_active', true)->first();
-        if (!$term) return;
+        if (! $term) {
+            return;
+        }
 
         // Create a real Proker for testing
         $proker = Proker::updateOrCreate(
@@ -42,7 +44,7 @@ class RequestSeeder extends Seeder
             'People Relation',
             'Marketing',
             'PDD Dokum',
-            'PDD Desain'
+            'PDD Desain',
         ];
 
         $prokerDivisions = [];
@@ -56,11 +58,11 @@ class RequestSeeder extends Seeder
         $mapping = [
             'Andreas Gunawan' => 'Tech',
             'Felicia Hartono' => 'Event',
-            'Vincent Oey'     => 'Inventory',
-            'Evelyn Kusnadi'  => 'People Relation',
-            'Clarissa Putri'  => 'Marketing',
+            'Vincent Oey' => 'Inventory',
+            'Evelyn Kusnadi' => 'People Relation',
+            'Clarissa Putri' => 'Marketing',
             'Valerie Susanto' => 'PDD Dokum',
-            'Bella Wirawan'   => 'PDD Desain',
+            'Bella Wirawan' => 'PDD Desain',
         ];
 
         foreach ($mapping as $userName => $divName) {
@@ -68,9 +70,9 @@ class RequestSeeder extends Seeder
             if ($user) {
                 ProkerAssignment::updateOrCreate(
                     [
-                        'proker_id' => $proker->id, 
-                        'membership_id' => $user->memberships()->first()->id, 
-                        'proker_division_id' => $prokerDivisions[$divName]->id
+                        'proker_id' => $proker->id,
+                        'membership_id' => $user->memberships()->first()->id,
+                        'proker_division_id' => $prokerDivisions[$divName]->id,
                     ],
                     ['role' => ProkerAssignment::ROLE_KOORDINATOR]
                 );

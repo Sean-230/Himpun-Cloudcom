@@ -15,8 +15,14 @@ class Access
     public static function me(): array
     {
         if (Auth::check()) {
-            /** @var \App\Models\User $user */
+            /** @var User $user */
             $user = Auth::user();
+
+            // Dosen Pembina is decided by the advisor link, not by a membership, so check it first.
+            if ($user->isAdvisor()) {
+                return ['id' => $user->id, 'role' => 'dosen', 'name' => $user->name, 'label' => 'Dosen Pembina'];
+            }
+
             $term = Term::where('is_active', true)->first();
 
             $membership = $user->memberships()
@@ -74,7 +80,11 @@ class Access
     /** Route name of the first page each role should land on. */
     public static function home(array $me): string
     {
-        return in_array($me['role'], ['hod', 'pj'], true) ? 'dashboard' : 'proker.index';
+        return match ($me['role']) {
+            'dosen' => 'dosen.index',
+            'hod', 'pj' => 'dashboard',
+            default => 'proker.index',
+        };
     }
 
     /** HOD sees everything, a PJ the running prokers they supervise, koordinator and anggota the ones they work in. */

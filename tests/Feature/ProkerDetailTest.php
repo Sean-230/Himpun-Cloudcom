@@ -12,7 +12,6 @@ use App\Models\ProkerAssignment;
 use App\Models\ProkerDivision;
 use App\Models\Term;
 use App\Models\User;
-use App\Support\Access;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -59,7 +58,7 @@ class ProkerDetailTest extends TestCase
             'title' => 'Staff',
             'level' => 'staff',
         ]);
-        
+
         $this->hodUser = User::factory()->create();
         $this->hodMember = Membership::create([
             'user_id' => $this->hodUser->id,
@@ -67,7 +66,7 @@ class ProkerDetailTest extends TestCase
             'term_id' => $this->term->id,
             'division_id' => null,
             'jobdesc_id' => $hodJob->id,
-            'status' => 'active'
+            'status' => 'active',
         ]);
 
         $this->pjUser = User::factory()->create();
@@ -77,7 +76,7 @@ class ProkerDetailTest extends TestCase
             'term_id' => $this->term->id,
             'division_id' => $div->id,
             'jobdesc_id' => $staffJob->id,
-            'status' => 'active'
+            'status' => 'active',
         ]);
 
         $this->proker = Proker::create([
@@ -89,16 +88,16 @@ class ProkerDetailTest extends TestCase
             'starts_on' => now()->addMonth(),
             'ends_on' => now()->addMonth()->addDay(),
         ]);
-        
+
         $this->division = ProkerDivision::create([
             'proker_id' => $this->proker->id,
-            'name' => 'Test Div'
+            'name' => 'Test Div',
         ]);
-        
+
         ProkerAssignment::create([
             'proker_id' => $this->proker->id,
             'membership_id' => $this->pjMember->id,
-            'role' => 'pj'
+            'role' => 'pj',
         ]);
     }
 
@@ -125,22 +124,22 @@ class ProkerDetailTest extends TestCase
             'user_id' => $user->id,
             'organisation_id' => $this->org->id,
             'term_id' => $this->term->id,
-            'status' => 'active'
+            'status' => 'active',
         ]);
-        
+
         $this->actingAs($this->hodUser)
             ->postJson(route('proker.assignments.store', $this->proker->id), [
                 'division_id' => $this->division->id,
                 'assignments' => [
-                    ['membership_id' => $m->id, 'role' => 'koordinator']
-                ]
+                    ['membership_id' => $m->id, 'role' => 'koordinator'],
+                ],
             ])
             ->assertOk();
 
         $this->assertDatabaseHas('proker_assignments', [
             'proker_id' => $this->proker->id,
             'membership_id' => $m->id,
-            'role' => 'koordinator'
+            'role' => 'koordinator',
         ]);
     }
 
@@ -149,7 +148,7 @@ class ProkerDetailTest extends TestCase
         $this->actingAs($this->hodUser)
             ->postJson(route('proker.jobdesc.store', [$this->proker->id, $this->division->id]), [
                 'title' => 'Test Job',
-                'days_before' => 7
+                'days_before' => 7,
             ])
             ->assertStatus(201);
 
@@ -161,7 +160,7 @@ class ProkerDetailTest extends TestCase
         $this->actingAs($this->pjUser)
             ->postJson(route('proker.jobdesc.store', [$this->proker->id, $this->division->id]), [
                 'title' => 'Test Job',
-                'days_before' => 7
+                'days_before' => 7,
             ])
             ->assertStatus(403);
     }

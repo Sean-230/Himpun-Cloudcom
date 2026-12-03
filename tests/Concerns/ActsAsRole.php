@@ -8,9 +8,10 @@ use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Term;
 use App\Models\User;
+use Tests\TestCase;
 
 /**
- * @mixin \Tests\TestCase
+ * @mixin TestCase
  */
 trait ActsAsRole
 {

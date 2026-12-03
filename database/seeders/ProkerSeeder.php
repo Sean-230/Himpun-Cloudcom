@@ -62,7 +62,9 @@ class ProkerSeeder extends Seeder
                 [
                     'type' => $p['jenis'] === 'Baru' ? 'new' : 'repeat',
                     'status' => ProkerStatus::from($p['status']),
-                    'ends_on' => $p['hariH'],
+                    // Hari-H lives in starts_on (ProkerWriteController); ends_on is cleared so old seeded rows are corrected.
+                    'starts_on' => $p['hariH'],
+                    'ends_on' => null,
                     'location' => $p['lokasi'],
                 ],
             );

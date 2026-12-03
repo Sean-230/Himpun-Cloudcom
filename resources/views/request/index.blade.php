@@ -19,24 +19,37 @@
         'Diproses' => ['Sedang dikerjakan', $reqList->where('status', 'Diproses')->count()],
         'Selesai'  => ['Selesai', $reqList->whereIn('status', ['Selesai', 'Ditolak'])->count()],
     ];
+
+    // Only the create form's fields reopen the modal; status errors (from accept/reject) show on the page.
+    $createFields = ['proker_id', 'from_proker_division_id', 'to_proker_division_id', 'title', 'due_on', 'note'];
+    $divisiList = $myCoordinatedProkers->isEmpty()
+        ? collect()
+        : \App\Models\ProkerDivision::whereIn('proker_id', $myCoordinatedProkers->keys())->get(['id', 'name', 'proker_id']);
 @endphp
 
 @section('content')
 <div x-data="{
     tab: 'semua',
-    showModal: @js($errors->any()),
+    showModal: @js($canCreate && $errors->hasAny($createFields)),
     filterDivisi: 'semua',
     selectedProker: @js(old('proker_id', $myCoordinatedProkers->keys()->first() ?? '')),
     dariDivisi: '',
     dariDivisiId: '',
     keDivisi: @js(old('to_proker_division_id', '')),
-    divisiList: @js(\App\Models\ProkerDivision::all()->map(fn($d) => ['id' => $d->id, 'name' => $d->name, 'proker_id' => $d->proker_id])),
-    prokerMap: @js($myCoordinatedProkers->map(fn($as) => ['name' => $as->first()->prokerDivision->name, 'id' => $as->first()->prokerDivision->id])),
+    divisiList: @js($divisiList->map(fn ($d) => ['id' => $d->id, 'name' => $d->name, 'proker_id' => $d->proker_id])->values()),
+    prokerMap: @js($myCoordinatedProkers->map(fn ($as) => ['name' => $as->first()->prokerDivision?->name, 'id' => $as->first()->prokerDivision?->id])),
+    moveTab(step) {
+        const tabs = [...this.$refs.tablist.querySelectorAll('[role=tab]')];
+        const next = tabs[(Math.max(tabs.indexOf(document.activeElement), 0) + step + tabs.length) % tabs.length];
+        next.focus();
+        this.tab = next.dataset.tab;
+    },
     init() {
         this.$watch('selectedProker', (val) => {
             const div = this.prokerMap[val];
             this.dariDivisi = div?.name || '';
             this.dariDivisiId = div?.id || '';
+            this.keDivisi = '';
         });
         const div = this.prokerMap[this.selectedProker];
         this.dariDivisi = div?.name || '';
@@ -49,9 +62,11 @@
             <h1 class="text-[22px] font-semibold leading-tight">Request antar divisi</h1>
             <p class="mt-0.5 text-muted">Koordinasi kebutuhan operasional lintas koordinator divisi</p>
         </div>
-        <button type="button" @click="showModal = true" class="inline-flex h-9 items-center gap-2 rounded-[10px] bg-accent px-4 font-medium text-white hover:opacity-95">
-            <span>+ Buat request baru</span>
-        </button>
+        @if ($canCreate)
+            <button type="button" @click="showModal = true" class="inline-flex h-9 items-center gap-2 rounded-[10px] bg-accent px-4 font-medium text-white hover:opacity-95">
+                <span>+ Buat request baru</span>
+            </button>
+        @endif
     </div>
 
     {{-- Alert Notifikasi Sukses --}}
@@ -62,12 +77,18 @@
         </div>
     @endif
 
+    {{-- Alert Error Aksi Status --}}
+    @if ($errors->has('status'))
+        <div class="mt-4 rounded-xl border border-line bg-[#fbf0dc] px-4 py-3 text-[13px] text-warn">{{ $errors->first('status') }}</div>
+    @endif
+
     {{-- Tab Filter & Filter Divisi --}}
     <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-b border-line">
-        <div class="flex gap-5 overflow-x-auto" role="tablist" @keydown.right.prevent="$focus.wrap().next()" @keydown.left.prevent="$focus.wrap().previous()">
+        <div class="flex gap-5 overflow-x-auto" role="tablist" x-ref="tablist" @keydown.right.prevent="moveTab(1)" @keydown.left.prevent="moveTab(-1)">
             @foreach ($tabs as $key => [$label, $count])
-                <button type="button" role="tab" @click="tab = '{{ $key }}'" :aria-selected="tab === '{{ $key }}'"
-                        tabindex="0"
+                <button type="button" role="tab" id="tab-{{ $key }}" data-tab="{{ $key }}" aria-controls="request-panel"
+                        @click="tab = '{{ $key }}'" :aria-selected="tab === '{{ $key }}' ? 'true' : 'false'"
+                        :tabindex="tab === '{{ $key }}' ? 0 : -1"
                         class="-mb-px whitespace-nowrap border-b-2 pb-2.5 focus:outline-none focus:ring-2 focus:ring-accent/40"
                         :class="tab === '{{ $key }}' ? 'border-accent font-medium' : 'border-transparent text-muted hover:text-ink'">
                     {{ $label }} <span class="tabular-nums text-muted">{{ $count }}</span>
@@ -86,13 +107,13 @@
     </div>
 
     {{-- Daftar Request Antar-Koordinator --}}
-    <div class="mt-6 flex flex-col gap-3">
+    <div id="request-panel" role="tabpanel" class="mt-6 flex flex-col gap-3">
         @forelse ($reqList as $req)
             @php
                 $tabMatch = $req['status'] === 'Ditolak' ? 'Selesai' : $req['status'];
             @endphp
             <article
-                x-show="(tab === 'semua' || tab === '{{ $tabMatch }}') && (filterDivisi === 'semua' || filterDivisi === '{{ $req->fromDivision?->name }}' || filterDivisi === '{{ $req->toDivision?->name }}')"
+                x-show="(tab === 'semua' || tab === {{ \Illuminate\Support\Js::from($tabMatch) }}) && (filterDivisi === 'semua' || filterDivisi === {{ \Illuminate\Support\Js::from($req->fromDivision?->name) }} || filterDivisi === {{ \Illuminate\Support\Js::from($req->toDivision?->name) }})"
                 class="rounded-xl border border-line bg-white p-5 transition-colors hover:border-black/20">
 
                 <div class="flex flex-wrap items-start justify-between gap-3">
@@ -171,6 +192,7 @@
     </div>
 
     {{-- Modal Form Buat Request Baru --}}
+    @if ($canCreate)
     <div x-show="showModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" @keydown.escape.window="showModal = false">
         <div class="w-full max-w-lg rounded-2xl border border-line bg-white p-6" @click.outside="showModal = false">
             <div class="flex items-center justify-between border-b border-line pb-3">
@@ -178,17 +200,12 @@
                 <button type="button" @click="showModal = false" class="text-muted hover:text-ink">✕</button>
             </div>
 
-            @if ($errors->any())
+            @if ($errors->hasAny($createFields))
                 <div class="mt-3 rounded-lg bg-[#fbf0dc] p-3 text-[13px] text-warn">
                     {{ $errors->first() }}
                 </div>
             @endif
 
-            @if (!$canCreate)
-                <div class="mt-4 rounded-lg bg-black/5 p-3 text-[13px] text-muted">
-                    Anda tidak memiliki akses untuk membuat request baru. Hanya Koordinator Divisi yang dapat mengirim permintaan.
-                </div>
-            @else
                 <form method="POST" action="{{ route('request.store') }}" class="mt-4 flex flex-col gap-4">
                     @csrf
 
@@ -215,7 +232,7 @@
                             <label class="block text-[13px] font-medium text-ink">Ke Divisi (Tujuan)</label>
                             <select name="to_proker_division_id" x-model="keDivisi" required class="mt-1 h-9 w-full rounded-lg bg-white px-3 text-sm ring-1 ring-line">
                                 <option value="">Pilih Divisi Tujuan</option>
-                                <template x-for="div in divisiList.filter(d => d.proker_id == selectedProker)" :key="div.id">
+                                <template x-for="div in divisiList.filter(d => d.proker_id == selectedProker && String(d.id) !== String(dariDivisiId))" :key="div.id">
                                     <option :value="div.id" x-text="div.name"></option>
                                 </template>
                             </select>
@@ -250,8 +267,8 @@
                         </button>
                     </div>
                 </form>
-            @endif
         </div>
     </div>
+    @endif
 </div>
 @endsection

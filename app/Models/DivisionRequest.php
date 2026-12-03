@@ -12,9 +12,12 @@ class DivisionRequest extends Model
     use HasFactory;
 
     public const STATUS_MENUNGGU = 'Menunggu';
+
     public const STATUS_DIPROSES = 'Diproses';
-    public const STATUS_SELESAI  = 'Selesai';
-    public const STATUS_DITOLAK  = 'Ditolak';
+
+    public const STATUS_SELESAI = 'Selesai';
+
+    public const STATUS_DITOLAK = 'Ditolak';
 
     public const STATUSES = [
         self::STATUS_MENUNGGU,

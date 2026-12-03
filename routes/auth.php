@@ -5,10 +5,12 @@ use App\Models\Jobdesc;
 use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Term;
+use App\Models\User;
 use App\Support\Access;
 use App\Support\DummyData;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 
@@ -53,6 +55,53 @@ Route::post('/login', function (Request $request) {
 
     return redirect()->intended(route(Access::home(Access::me())));
 })->middleware(['guest', 'throttle:5,1'])->name('login.store');
+
+// --- ACTIVATION (pre-registered students claim their account) ---
+Route::get('/register', fn () => view('auth.register'))->middleware('guest')->name('register');
+
+Route::post('/register', function (Request $request) {
+    $data = $request->validate([
+        'name' => ['required', 'string', 'max:255'],
+        'nim' => ['required', 'string', 'max:50'],
+        'email' => ['required', 'email', 'max:255'],
+        'password' => ['required', 'string', 'min:8', 'confirmed'],
+    ]);
+
+    $generic = 'Data tidak cocok dengan akun yang terdaftar, atau akun sudah diaktivasi.';
+
+    // Claim only an existing pre-registered row; never create one. A null NIM never matches "= ?".
+    $candidate = User::query()
+        ->whereRaw('LOWER(email) = ?', [mb_strtolower(trim($data['email']))])
+        ->where('nim', trim($data['nim']))
+        ->whereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($data['name']))])
+        ->whereNull('password')
+        ->whereNull('activated_at')
+        ->first();
+
+    if (! $candidate) {
+        return back()->withErrors(['account' => $generic])->withInput($request->except(['password', 'password_confirmation']));
+    }
+
+    // Conditional update so two concurrent claims cannot both succeed.
+    // Query-builder update bypasses the 'hashed' cast, so hash explicitly.
+    $claimed = User::whereKey($candidate->id)
+        ->whereNull('password')
+        ->whereNull('activated_at')
+        ->update([
+            'password' => Hash::make($data['password']),
+            'activated_at' => now(),
+        ]);
+
+    if ($claimed !== 1) {
+        return back()->withErrors(['account' => $generic])->withInput($request->except(['password', 'password_confirmation']));
+    }
+
+    $user = $candidate->refresh();
+    Auth::login($user);
+    $request->session()->regenerate();
+
+    return redirect()->route(Access::home(Access::me()));
+})->middleware(['guest', 'throttle:5,1'])->name('register.store');
 
 Route::post('/logout', function (Request $request) {
     Auth::logout();

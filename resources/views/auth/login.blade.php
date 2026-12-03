@@ -65,6 +65,10 @@
             </button>
         </form>
 
+        <div class="mt-5 border-t border-line pt-4 text-center text-xs text-muted">
+            Belum punya akun? <a href="{{ route('register') }}" class="font-medium text-ink underline">Aktivasi akun</a>
+        </div>
+
         @if (app()->isLocal())
             <div class="mt-5 border-t border-line pt-4 text-center text-xs text-muted">
                 Mode lokal: akun default memakai password <code class="rounded bg-black/5 px-1 py-0.5 text-ink">password</code>

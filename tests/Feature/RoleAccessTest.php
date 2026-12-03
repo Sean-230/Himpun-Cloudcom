@@ -109,8 +109,6 @@ class RoleAccessTest extends TestCase
 
     public function test_hod_request_page_hides_the_create_button(): void
     {
-        $this->markTestSkipped('Request page always renders the "+ Buat request baru" button; the modal then says no access (request/index.blade.php ~L53, ~L187). Owner: Dzacky. Intended assertion kept below.');
-
         $this->actAs('Clarissa Tan')->get('/request-divisi')->assertDontSee('Buat request baru');
     }
 

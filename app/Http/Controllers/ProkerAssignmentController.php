@@ -3,13 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Proker;
-use App\Models\ProkerDivision;
 use App\Models\ProkerAssignment;
-use App\Support\ProkerAccess;
 use App\Support\Access;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
+use App\Support\ProkerAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +21,7 @@ class ProkerAssignmentController extends Controller
     public function store(Request $request, Proker $proker): JsonResponse
     {
         $me = Access::me();
-        if (!ProkerAccess::canEdit($me, $proker)) {
+        if (! ProkerAccess::canEdit($me, $proker)) {
             return response()->json(['message' => 'Unauthorized'], 403);
         }
 

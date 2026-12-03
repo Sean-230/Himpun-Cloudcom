@@ -7,7 +7,6 @@ use App\Models\ProkerDivision;
 use App\Models\ProkerDivisionJobdesc;
 use App\Models\ProkerMeeting;
 use App\Support\Access;
-use App\Support\ProkerAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,7 +16,7 @@ class ProkerDetailController extends Controller
     private function guard(Request $request, Proker $proker): ?JsonResponse
     {
         // Only HOD edits jobdesc and meeting schedules (per spec 3.5).
-        if (!Access::is('hod')) {
+        if (! Access::is('hod')) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 

@@ -54,7 +54,7 @@
             <section class="rounded-xl border border-line p-5">
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <a href="{{ route('proker.show', $p['id']) }}" class="text-base font-semibold hover:underline">{{ $p['nama'] }}</a>
-                    <span class="text-[13px] tabular-nums text-muted">{{ $st['daysLeft'] > 0 ? $st['daysLeft'].' hari lagi' : 'hari ini' }}</span>
+                    <span class="text-[13px] tabular-nums text-muted">{{ $st['daysLeft'] > 0 ? $st['daysLeft'].' hari lagi' : ($st['daysLeft'] === 0 ? 'hari ini' : abs($st['daysLeft']).' hari yang lalu') }}</span>
                 </div>
                 <p class="mt-0.5 text-[13px] text-muted">Hari-H {{ $tgl($p['hariH']) }} · {{ $p['lokasi'] }} · {{ $p['ketupel'] ? 'Ketupel: '.$p['ketupel'] : 'Ketupel belum ditunjuk' }}</p>
 
