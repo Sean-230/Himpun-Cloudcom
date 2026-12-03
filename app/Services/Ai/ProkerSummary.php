@@ -7,7 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
-/** Written progress summary of one proker, from the Claude Messages API. */
+/** Written progress summary of one proker, from the Gemini API. */
 class ProkerSummary
 {
     private const SYSTEM = 'Kamu membantu pengurus organisasi mahasiswa. Tulis ringkasan kemajuan program kerja dalam bahasa Indonesia, '
@@ -17,31 +17,31 @@ class ProkerSummary
     public function summarise(Proker $proker): string
     {
         try {
-            $response = Http::withHeaders([
-                'x-api-key' => config('services.anthropic.key'),
-                'anthropic-version' => '2026-10-21',
-                'anthropic-beta' => 'server-side-fallback-2026-07-01',
-            ])->timeout(60)->post('https://api.anthropic.com/v1/messages', [
-                'model' => config('services.anthropic.model'),
-                'max_tokens' => 16000,
-                'output_config' => ['effort' => 'low'],
-                'fallbacks' => 'default',
-                'system' => self::SYSTEM,
-                'messages' => [['role' => 'user', 'content' => $this->facts($proker)]],
-            ]);
+            $response = Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
+                ->timeout(60)
+                ->post('https://generativelanguage.googleapis.com/v1beta/models/'.config('services.gemini.model').':generateContent', [
+                    'systemInstruction' => ['parts' => [['text' => self::SYSTEM]]],
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $this->facts($proker)]]]],
+                    // Thinking tokens count against this limit, so it is far above the 150 words asked for.
+                    'generationConfig' => ['maxOutputTokens' => 8000],
+                ]);
         } catch (ConnectionException $e) {
             report($e);
             throw new RuntimeException('Layanan AI tidak bisa dihubungi. Coba lagi sebentar.');
         }
 
         if ($response->failed()) {
-            report(new RuntimeException('Anthropic API '.$response->status().': '.$response->json('error.message')));
+            report(new RuntimeException('Gemini API '.$response->status().': '.$response->json('error.message')));
             throw new RuntimeException('Layanan AI menolak permintaan. Coba lagi nanti.');
         }
 
-        $text = trim(collect($response->json('content'))->where('type', 'text')->pluck('text')->implode(''));
+        // A blocked prompt comes back with no candidates at all.
+        $text = trim(collect($response->json('candidates.0.content.parts'))
+            ->reject(fn ($part) => $part['thought'] ?? false)
+            ->pluck('text')
+            ->implode(''));
 
-        if ($response->json('stop_reason') !== 'end_turn' || $text === '') {
+        if ($response->json('candidates.0.finishReason') !== 'STOP' || $text === '') {
             throw new RuntimeException('AI tidak menghasilkan ringkasan untuk proker ini.');
         }
 

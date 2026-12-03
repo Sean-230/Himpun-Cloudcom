@@ -82,8 +82,8 @@ QUEUE_CONNECTION=database
 LOG_LEVEL=error
 
 # Optional: AI proker summary (hidden while the key is empty)
-ANTHROPIC_API_KEY=<your Anthropic API key>
-ANTHROPIC_MODEL=claude-opus-5-5
+GEMINI_API_KEY=<your Gemini API key>
+GEMINI_MODEL=gemini-3.8-flash
 ```
 
 Notes on these keys:
@@ -97,7 +97,7 @@ Notes on these keys:
 - `SESSION_SECURE_COOKIE=true` makes the session cookie HTTPS only. Only use it if the site is served over HTTPS.
 - `SESSION_DRIVER=database` needs the `sessions` table. It is created by the first migration (`0001_01_01_000000_create_users_table.php`).
 - `CACHE_STORE=database` and `QUEUE_CONNECTION=database` need the `cache` and `jobs` tables, created by the first migrations.
-- `ANTHROPIC_API_KEY`: only needed for the AI summary on the proker page. Each summary is a paid API call (limited to 5 per minute per user). It sends the proker name, status, divisions, jobdescs and deadlines to Anthropic, never member names.
+- `GEMINI_API_KEY`: only needed for the AI summary on the proker page (create the key in Google AI Studio). Limited to 5 summaries per minute per user. It sends the proker name, status, divisions, jobdescs and deadlines to Google, never the member list. On the free tier Google may use this data to improve its products; the paid tier does not.
 - Timezone is set in `config/app.php` to `Asia/Jakarta`. You do not need an `APP_TIMEZONE` key.
 - Keys in `.env.example` that are not listed above (mail, Redis, AWS, Slack, Resend, Postmark) are not needed for the core app.
 

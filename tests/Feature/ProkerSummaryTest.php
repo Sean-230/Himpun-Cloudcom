@@ -26,17 +26,26 @@ class ProkerSummaryTest extends TestCase
         $this->seed([OrganisationSeeder::class, ProkerSeeder::class]);
         $this->proker = Proker::where('name', 'Techfest UC 2026')->firstOrFail();
         $this->hod = User::where('name', 'Clarissa Tan')->firstOrFail();
-        config(['services.anthropic.key' => 'test-key']);
+        config(['services.gemini.key' => 'test-key']);
         Http::preventStrayRequests();
         $this->withoutVite();
     }
 
-    private function fakeReply(string $stop = 'end_turn', int $status = 200): void
+    private function fakeReply(string $stop = 'STOP', int $status = 200): void
     {
-        Http::fake(['api.anthropic.com/*' => Http::response([
-            'content' => [['type' => 'thinking', 'thinking' => ''], ['type' => 'text', 'text' => 'Persiapan berjalan baik.']],
-            'stop_reason' => $stop,
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [[
+                'content' => ['parts' => [['thought' => true, 'text' => 'rencana'], ['text' => 'Persiapan berjalan baik.']]],
+                'finishReason' => $stop,
+            ]],
         ], $status)]);
+    }
+
+    public function test_a_blocked_prompt_shows_a_message(): void
+    {
+        Http::fake(['*' => Http::response(['promptFeedback' => ['blockReason' => 'SAFETY']])]);
+
+        $this->summarise()->assertSessionHas('ai_error')->assertSessionMissing('ai_summary');
     }
 
     private function summarise()
@@ -54,9 +63,10 @@ class ProkerSummaryTest extends TestCase
 
         $member = $this->proker->assignments()->with('membership.user')->firstOrFail()->membership->user;
         Http::assertSent(function ($request) use ($member) {
-            $body = $request['messages'][0]['content'];
+            $body = $request['contents'][0]['parts'][0]['text'];
 
-            return $request->hasHeader('x-api-key', 'test-key')
+            return $request->hasHeader('x-goog-api-key', 'test-key')
+                && str_ends_with($request->url(), '/models/gemini-3.8-flash:generateContent')
                 && str_contains($body, 'Techfest UC 2026')
                 && ! str_contains($body, $member->name)
                 && ! str_contains($body, $member->email);
@@ -65,17 +75,17 @@ class ProkerSummaryTest extends TestCase
 
     public function test_refusal_and_api_errors_show_a_message(): void
     {
-        $this->fakeReply('refusal');
+        $this->fakeReply('SAFETY');
         $this->summarise()->assertSessionHas('ai_error')->assertSessionMissing('ai_summary');
 
         Http::swap(new Factory);
-        $this->fakeReply('end_turn', 500);
+        $this->fakeReply('STOP', 500);
         $this->summarise()->assertSessionHas('ai_error')->assertSessionMissing('ai_summary');
     }
 
     public function test_without_a_key_the_feature_is_hidden(): void
     {
-        config(['services.anthropic.key' => null]);
+        config(['services.gemini.key' => null]);
 
         $this->summarise()->assertNotFound();
         $this->get('/proker/'.$this->proker->id)->assertOk()->assertDontSee('Ringkasan AI');

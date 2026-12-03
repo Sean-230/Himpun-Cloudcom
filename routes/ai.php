@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 // Each call costs money, hence the throttle.
 Route::post('/proker/{proker}/ringkasan', function (Proker $proker, ProkerSummary $ai) {
     abort_unless(ProkerAccess::canSee(Access::me(), $proker), 403);
-    abort_unless(filled(config('services.anthropic.key')), 404);
+    abort_unless(filled(config('services.gemini.key')), 404);
 
     try {
         return back()->with('ai_summary', $ai->summarise($proker));

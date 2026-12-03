@@ -259,7 +259,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Jobdesc targets & weekly meetings** | 🟢 Saved to the database from the proker detail page | Sean (tables), Dzacky (screens) |
 | **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟢 Database-backed, with feature tests | Dzacky |
 | **Division requests** (koordinator to koordinator) | 🟢 Database-backed, with feature tests | Dzacky |
-| **AI integration** (proker progress summary) | 🟡 Built and tested against a fake API; set `ANTHROPIC_API_KEY` and try it live | Sean |
+| **AI integration** (proker progress summary) | 🟡 Built and tested against a fake API; set `GEMINI_API_KEY` and try it live | Sean |
 | **Oprec, Pulse, Approvals, Budget, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 
 ---

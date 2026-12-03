@@ -53,7 +53,7 @@
         </div>
     </dl>
 
-    @if (filled(config('services.anthropic.key')))
+    @if (filled(config('services.gemini.key')))
         <section class="mt-6 rounded-xl border border-line p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-base font-semibold">Ringkasan AI</h2>
@@ -68,7 +68,7 @@
             @elseif (session('ai_error'))
                 <p class="mt-3 text-bad" role="alert">{{ session('ai_error') }}</p>
             @else
-                <p class="mt-2 text-[13px] text-muted">Nama proker, divisi, jobdesc dan tenggat dikirim ke Anthropic. Nama anggota tidak dikirim.</p>
+                <p class="mt-2 text-[13px] text-muted">Nama proker, divisi, jobdesc dan tenggat dikirim ke Google (Gemini). Nama anggota tidak dikirim.</p>
             @endif
         </section>
     @endif
