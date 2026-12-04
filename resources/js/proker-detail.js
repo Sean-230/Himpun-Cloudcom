@@ -4,10 +4,11 @@ import { addDays, fmtLong, fmtShort, targetLabel } from './dates.js';
 const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const WEEK = [1, 2, 3, 4, 5, 6, 0]; // Senin first
 
-export default (proker, { today = new Date().toLocaleDateString('en-CA'), canEdit = true, members = [] } = {}) => ({
+export default (proker, { today = new Date().toLocaleDateString('en-CA'), canEdit = true, canMeet = canEdit, members = [] } = {}) => ({
     proker,
     today,
     canEdit,
+    canMeet,
     members,
     targetLabel,
     fmtShort,
@@ -133,7 +134,7 @@ export default (proker, { today = new Date().toLocaleDateString('en-CA'), canEdi
         return `Rapat divisi ${scope.replace('div:', '')}`;
     },
     async addRapat() {
-        if (!this.canEdit) return;
+        if (!this.canMeet) return;
         const d = this.rapatDraft;
         const day = Number(d.day);
         if (!d.time) {
@@ -162,7 +163,7 @@ export default (proker, { today = new Date().toLocaleDateString('en-CA'), canEdi
         }
     },
     async removeRapat(id) {
-        if (!this.canEdit) return;
+        if (!this.canMeet) return;
         try {
             await this.api(`/meeting/${id}`, { method: 'DELETE' });
             this.rapat = this.rapat.filter((r) => r.id !== id);

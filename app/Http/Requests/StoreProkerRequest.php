@@ -25,6 +25,7 @@ class StoreProkerRequest extends FormRequest
             'hari_h' => ['required', 'date', 'after_or_equal:today'],
             'location' => ['nullable', 'string', 'max:120'],
             'ketupel_membership_id' => ['nullable', 'integer', 'exists:memberships,id'],
+            'hod_membership_id' => ['nullable', 'integer', 'exists:memberships,id'],
             'divisions' => ['required', 'array', 'min:1'],
             'divisions.*.name' => ['required', 'string', 'max:40'],
             'divisions.*.division_id' => ['nullable', 'integer', 'exists:divisions,id'],
@@ -92,6 +93,7 @@ class StoreProkerRequest extends FormRequest
                 };
 
                 $addRole($ketupelId, 'Ketupel');
+                $addRole($this->filled('hod_membership_id') ? (int) $this->input('hod_membership_id') : null, 'HOD Proker');
 
                 foreach ($divisions as $div) {
                     $divName = trim((string) $div['name']);
@@ -109,7 +111,11 @@ class StoreProkerRequest extends FormRequest
                         continue;
                     }
 
-                    $field = in_array('Ketupel', $roles, true) ? 'ketupel_membership_id' : 'people';
+                    $field = match (true) {
+                        in_array('Ketupel', $roles, true) => 'ketupel_membership_id',
+                        in_array('HOD Proker', $roles, true) => 'hod_membership_id',
+                        default => 'people',
+                    };
                     $validator->errors()->add($field, 'Satu orang hanya boleh memegang satu peran di satu proker.');
                 }
 

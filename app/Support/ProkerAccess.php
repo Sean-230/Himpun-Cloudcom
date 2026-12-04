@@ -7,9 +7,24 @@ use App\Models\Proker;
 use App\Models\ProkerAssignment;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
 class ProkerAccess
 {
+    /** Prokers where this person is HOD Proker: a per-proker committee role, not the Student Union HOD. */
+    public static function hodProkerIds(array $me): Collection
+    {
+        return ProkerAssignment::where('role', ProkerAssignment::ROLE_HOD)
+            ->whereHas('membership', fn ($q) => $q->where('user_id', $me['id']))
+            ->pluck('proker_id');
+    }
+
+    /** Meetings, timeline, to-dos and oprec of a proker: Student Union HOD, or its HOD Proker. */
+    public static function canManage(array $me, Proker $proker): bool
+    {
+        return $me['role'] === 'hod' || self::hodProkerIds($me)->contains($proker->id);
+    }
+
     /**
      * Determine if a user can edit a specific proker.
      */
@@ -50,7 +65,7 @@ class ProkerAccess
             ->exists();
     }
 
-    /** Budgets are read by HOD, and by the proker's Ketupel and Koordinators. */
+    /** Budgets are read by HOD, and by the proker's Ketupel, HOD Proker and Koordinators. */
     public static function canSeeBudget(array $me, Proker $proker): bool
     {
         return $me['role'] === 'hod' || self::budgetProkers($me)->whereKey($proker->id)->exists();
@@ -64,7 +79,7 @@ class ProkerAccess
         }
 
         return Proker::whereHas('assignments', fn ($q) => $q
-            ->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_KOORDINATOR])
+            ->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_HOD, ProkerAssignment::ROLE_KOORDINATOR])
             ->whereHas('membership', fn ($m) => $m->where('user_id', $me['id'])));
     }
 
@@ -102,6 +117,7 @@ class ProkerAccess
 
         return match ($assignment->role) {
             ProkerAssignment::ROLE_KETUPEL => 'Ketupel',
+            ProkerAssignment::ROLE_HOD => 'HOD Proker',
             ProkerAssignment::ROLE_KOORDINATOR => 'Koordinator '.($assignment->prokerDivision?->name ?? ''),
             ProkerAssignment::ROLE_MEMBER => 'Anggota '.($assignment->prokerDivision?->name ?? ''),
             default => '–',
@@ -116,6 +132,14 @@ class ProkerAccess
         return $proker->assignments
             ->where('role', ProkerAssignment::ROLE_KETUPEL)
             ->first()
+            ?->membership->user->name;
+    }
+
+    /** Get the HOD Proker name for a proker. */
+    public static function hodName(Proker $proker): ?string
+    {
+        return $proker->assignments
+            ->firstWhere('role', ProkerAssignment::ROLE_HOD)
             ?->membership->user->name;
     }
 

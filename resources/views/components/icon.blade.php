@@ -13,6 +13,7 @@
         'file' => 'M7 3h7l5 5v13H7z M14 3v5h5',
         'sliders' => 'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M14 5v4 M6 15v4',
         'search' => 'M11 18a7 7 0 100-14 7 7 0 000 14 M20 20l-4-4',
+        'calendar' => 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4',
         'bell' => 'M6 16v-5a6 6 0 1112 0v5l2 2H4z M10 20h4',
     ];
 @endphp

@@ -80,6 +80,11 @@ class Proker extends Model
         return $this->hasManyThrough(ProkerDivisionJobdesc::class, ProkerDivision::class);
     }
 
+    public function timelineItems(): HasMany
+    {
+        return $this->hasMany(TimelineItem::class);
+    }
+
     public function budgetEntries(): HasMany
     {
         return $this->hasMany(BudgetEntry::class);

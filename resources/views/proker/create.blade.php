@@ -36,6 +36,7 @@
         <input type="hidden" name="hari_h" :value="form.hariH">
         <input type="hidden" name="location" :value="form.lokasi">
         <input type="hidden" name="ketupel_membership_id" :value="form.ketupel">
+        <input type="hidden" name="hod_membership_id" :value="form.hod">
         <template x-for="(div, di) in active" :key="'post-' + div.name">
             <div>
                 <input type="hidden" :name="`divisions[${di}][name]`" :value="div.name">
@@ -92,18 +93,20 @@
                         <input type="text" x-model="form.lokasi" placeholder="mis. Auditorium UC" class="field">
                     </label>
 
-                    <label>
-                        <span class="mb-2 block font-medium">Ketupel <span class="font-normal text-muted">(opsional)</span></span>
-                        <select x-model="form.ketupel" @change="claim('ketupel')" class="field" :class="err('ketupel') && 'border-bad!'" :aria-invalid="!!err('ketupel')">
-                            <option value="">Belum ditunjuk</option>
-                            <template x-for="m in members" :key="m.id">
-                                <option :value="m.id"
-                                        x-text="m.name + ' · ' + m.divisi + (heldBesides(m.id, 'Ketupel').length ? ' · sekarang ' + heldBesides(m.id, 'Ketupel')[0] : '')"></option>
-                            </template>
-                        </select>
-                        <p x-show="err('ketupel')" x-text="err('ketupel')" role="alert" data-error class="mt-1.5 text-[13px] text-bad"></p>
-                        <p x-show="noticeAt('ketupel')" x-text="noticeAt('ketupel')" role="status" class="mt-1.5 text-[13px] text-muted"></p>
-                    </label>
+                    @foreach (['ketupel' => 'Ketupel', 'hod' => 'HOD Proker'] as $key => $label)
+                        <label>
+                            <span class="mb-2 block font-medium">{{ $label }} <span class="font-normal text-muted">(opsional)</span></span>
+                            <select x-model="form.{{ $key }}" @change="claim('{{ $key }}')" class="field" :class="err('{{ $key }}') && 'border-bad!'" :aria-invalid="!!err('{{ $key }}')">
+                                <option value="">Belum ditunjuk</option>
+                                <template x-for="m in members" :key="m.id">
+                                    <option :value="m.id"
+                                            x-text="m.name + ' · ' + m.divisi + (heldBesides(m.id, '{{ $label }}').length ? ' · sekarang ' + heldBesides(m.id, '{{ $label }}')[0] : '')"></option>
+                                </template>
+                            </select>
+                            <p x-show="err('{{ $key }}')" x-text="err('{{ $key }}')" role="alert" data-error class="mt-1.5 text-[13px] text-bad"></p>
+                            <p x-show="noticeAt('{{ $key }}')" x-text="noticeAt('{{ $key }}')" role="status" class="mt-1.5 text-[13px] text-muted"></p>
+                        </label>
+                    @endforeach
                 </div>
             </section>
 
@@ -196,6 +199,8 @@
                 <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-4">
                     <dt class="text-muted">Ketupel</dt>
                     <dd x-text="form.ketupel ? person(Number(form.ketupel)).name : 'Belum ditunjuk'" :class="form.ketupel ? '' : 'text-muted'"></dd>
+                    <dt class="text-muted">HOD Proker</dt>
+                    <dd x-text="form.hod ? person(Number(form.hod)).name : 'Belum ditunjuk'" :class="form.hod ? '' : 'text-muted'"></dd>
                 </dl>
 
                 <div class="mt-4 border-t border-line pt-4">

@@ -6,10 +6,12 @@ use App\Enums\ProkerStatus;
 use App\Models\Membership;
 use App\Models\OprecApplicant;
 use App\Models\OprecVacancy;
+use App\Models\Proker;
 use App\Models\ProkerAssignment;
 use App\Models\ProkerDivision;
 use App\Models\Term;
 use App\Support\Access;
+use App\Support\ProkerAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -17,12 +19,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/** Open recruitment. HOD runs it; members see open vacancies and apply. */
+/** Open recruitment. HOD runs it, a HOD Proker for their proker; members see open vacancies and apply. */
 class OprecController extends Controller
 {
     public function index()
     {
         $isHod = $this->role() === 'hod';
+        $managed = ProkerAccess::hodProkerIds(Access::me());
+        $canManage = fn (int $prokerId) => $isHod || $managed->contains($prokerId);
         $term = Term::where('is_active', true)->first();
 
         $vacancies = OprecVacancy::with(['proker', 'prokerDivision', 'applicants'])
@@ -32,23 +36,27 @@ class OprecController extends Controller
 
         // Members only see what they can still apply for, plus what they already applied to.
         if (! $isHod) {
-            $vacancies = $vacancies->filter(fn ($v) => $v->acceptsApplications() || $v->applicants->contains('user_id', Auth::id()))->values();
+            $vacancies = $vacancies->filter(fn ($v) => $canManage($v->proker_id) || $v->acceptsApplications() || $v->applicants->contains('user_id', Auth::id()))->values();
         }
 
         return view('oprec.index', [
             'vacancies' => $vacancies,
             'isHod' => $isHod,
-            'divisions' => $isHod ? $this->openDivisions($term)->get() : collect(),
+            'canManage' => $canManage,
+            'canCreate' => $isHod || $managed->isNotEmpty(),
+            'divisions' => $this->openDivisions($term)->get()->filter(fn ($d) => $canManage($d->proker_id)),
         ]);
     }
 
     public function store(Request $request)
     {
-        $this->authorizeHod();
+        // Refuse people who run no proker before looking at their input.
+        abort_unless($this->role() === 'hod' || ProkerAccess::hodProkerIds(Access::me())->isNotEmpty(), 403);
         $data = $this->validatedVacancy($request);
         $division = $this->openDivisions(Term::where('is_active', true)->first())->findOrFail($request->validate([
             'proker_division_id' => ['required', 'integer'],
         ])['proker_division_id']);
+        $this->authorizeManage($division->proker);
 
         $vacancy = OprecVacancy::create($data + ['proker_id' => $division->proker_id, 'proker_division_id' => $division->id]);
 
@@ -57,7 +65,7 @@ class OprecController extends Controller
 
     public function show(OprecVacancy $vacancy)
     {
-        $this->authorizeHod();
+        $this->authorizeManage($vacancy->proker);
         $vacancy->load(['proker', 'prokerDivision', 'applicants.user']);
         $taken = $vacancy->proker->assignments()->pluck('membership_id');
 
@@ -72,7 +80,7 @@ class OprecController extends Controller
 
     public function update(Request $request, OprecVacancy $vacancy)
     {
-        $this->authorizeHod();
+        $this->authorizeManage($vacancy->proker);
         $vacancy->update($this->validatedVacancy($request));
 
         return back()->with('success', 'Lowongan diperbarui.');
@@ -99,7 +107,7 @@ class OprecController extends Controller
     /** HOD adds a member without an application: same rules as accepting one. */
     public function addMember(Request $request, OprecVacancy $vacancy)
     {
-        $this->authorizeHod();
+        $this->authorizeManage($vacancy->proker);
         $data = $request->validate(['membership_id' => ['required', 'integer']]);
         $membership = Membership::where('term_id', $vacancy->proker->term_id)->where('status', 'active')->findOrFail($data['membership_id']);
 
@@ -113,7 +121,7 @@ class OprecController extends Controller
 
     public function decide(Request $request, OprecVacancy $vacancy, OprecApplicant $applicant)
     {
-        $this->authorizeHod();
+        $this->authorizeManage($vacancy->proker);
         abort_unless((int) $applicant->oprec_vacancy_id === $vacancy->id, 404);
         $status = $request->validate(['status' => ['required', Rule::in(array_keys(OprecApplicant::STATUSES))]])['status'];
 
@@ -208,8 +216,9 @@ class OprecController extends Controller
         return $role;
     }
 
-    private function authorizeHod(): void
+    private function authorizeManage(Proker $proker): void
     {
-        abort_unless(Access::is('hod'), 403);
+        $this->role();
+        abort_unless(ProkerAccess::canManage(Access::me(), $proker), 403);
     }
 }

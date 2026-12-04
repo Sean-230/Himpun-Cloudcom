@@ -21,6 +21,7 @@ class DashboardController extends Controller
 
     private const KODE = [
         ProkerAssignment::ROLE_KETUPEL => 'K',
+        ProkerAssignment::ROLE_HOD => 'H',
         ProkerAssignment::ROLE_KOORDINATOR => 'Ko',
         ProkerAssignment::ROLE_MEMBER => 'A',
     ];

@@ -23,6 +23,9 @@
     $nav = collect([
         ['Periode', 'grid', route('dosen.index'), null, ['dosen']],
         ['Ringkasan', 'home', route('dashboard'), null, ['hod']],
+        ['Dashboard', 'home', route('dashboard'), null, ['koor', 'anggota']],
+        ['Timeline', 'calendar', route('timeline.index'), null, ['hod', 'koor', 'anggota', 'dosen']],
+        ['To-do', 'check', route('tasks.index'), null, ['hod', 'koor', 'anggota']],
         ['Proker', 'flag', route('proker.index'), null, ['hod']],
         ['Proker saya', 'flag', route('proker.index'), null, ['koor', 'anggota']],
         ['Anggota', 'users', route('members.index'), null, ['hod']],

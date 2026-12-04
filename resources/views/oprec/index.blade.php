@@ -7,7 +7,7 @@
 <div class="flex flex-col gap-6">
     <div>
         <h1 class="text-[22px] font-semibold leading-tight">Oprec</h1>
-        <p class="mt-0.5 text-muted">{{ $isHod ? 'Buka lowongan panitia dan kelola pelamar.' : 'Lowongan panitia yang bisa kamu lamar.' }}</p>
+        <p class="mt-0.5 text-muted">{{ $canCreate ? 'Buka lowongan panitia dan kelola pelamar.' : 'Lowongan panitia yang bisa kamu lamar.' }}</p>
     </div>
     <x-flash />
 
@@ -22,13 +22,13 @@
                         <p class="mt-1">{{ $vacancy->requirements }}</p>
                     @endif
                 </div>
-                @if ($isHod)
+                @if ($canManage($vacancy->proker_id))
                     <a href="{{ route('oprec.show', $vacancy) }}" class="inline-flex h-8 items-center rounded-lg border border-line px-3 hover:bg-black/5">{{ OprecVacancy::STATUSES[$vacancy->status] ?? $vacancy->status }} · {{ $vacancy->applicants->count() }} pelamar · Kelola</a>
                 @endif
             </div>
             @if ($mine)
                 <p class="mt-3 font-medium">Lamaranmu: {{ OprecApplicant::STATUSES[$mine->status] ?? $mine->status }}</p>
-            @elseif (! $isHod && $vacancy->acceptsApplications())
+            @elseif (! $isHod && ! $canManage($vacancy->proker_id) && $vacancy->acceptsApplications())
                 <form method="POST" action="{{ route('oprec.apply', $vacancy) }}" class="mt-3 flex flex-wrap items-end gap-2">
                     @csrf
                     <label class="min-w-0 flex-1">
@@ -43,7 +43,7 @@
         <p class="rounded-xl border border-line p-5 text-muted">Belum ada lowongan.</p>
     @endforelse
 
-    @if ($isHod)
+    @if ($canCreate)
         @if ($divisions->isEmpty())
             <p class="text-[13px] text-muted">Buat proker dengan divisi dulu sebelum membuka lowongan.</p>
         @else

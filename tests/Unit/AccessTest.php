@@ -11,8 +11,8 @@ class AccessTest extends TestCase
     {
         $this->assertSame('dashboard', Access::home(['role' => 'hod']));
         $this->assertSame('dosen.index', Access::home(['role' => 'dosen']));
-        $this->assertSame('proker.index', Access::home(['role' => 'koor']));
-        $this->assertSame('proker.index', Access::home(['role' => 'anggota']));
+        $this->assertSame('dashboard', Access::home(['role' => 'koor']));
+        $this->assertSame('dashboard', Access::home(['role' => 'anggota']));
         $this->assertSame('proker.index', Access::home(['role' => 'guest']));
     }
 

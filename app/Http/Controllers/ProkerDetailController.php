@@ -7,6 +7,7 @@ use App\Models\ProkerDivision;
 use App\Models\ProkerDivisionJobdesc;
 use App\Models\ProkerMeeting;
 use App\Support\Access;
+use App\Support\ProkerAccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -15,12 +16,18 @@ class ProkerDetailController extends Controller
 {
     private function guard(Request $request, Proker $proker): ?JsonResponse
     {
-        // Only HOD edits jobdesc and meeting schedules (per spec 3.5).
+        // Only HOD edits jobdesc (per spec 3.5).
         if (! Access::is('hod')) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
         return null;
+    }
+
+    private function guardMeeting(Proker $proker): ?JsonResponse
+    {
+        // Meetings are also the HOD Proker's to schedule.
+        return ProkerAccess::canManage(Access::me(), $proker) ? null : response()->json(['message' => 'Forbidden'], 403);
     }
 
     /**
@@ -97,7 +104,7 @@ class ProkerDetailController extends Controller
      */
     public function storeMeeting(Request $request, Proker $proker): JsonResponse
     {
-        if ($denied = $this->guard($request, $proker)) {
+        if ($denied = $this->guardMeeting($proker)) {
             return $denied;
         }
 
@@ -133,7 +140,7 @@ class ProkerDetailController extends Controller
      */
     public function destroyMeeting(Request $request, Proker $proker, ProkerMeeting $meeting): JsonResponse
     {
-        if ($denied = $this->guard($request, $proker)) {
+        if ($denied = $this->guardMeeting($proker)) {
             return $denied;
         }
         abort_unless((int) $meeting->proker_id === $proker->id, 404);

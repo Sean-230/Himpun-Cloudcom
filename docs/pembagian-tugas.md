@@ -93,6 +93,7 @@ BB must keep stable: `Access::me()` returns `['role', 'name', 'label']` (adding 
 **Added outside the point split:**
 - [x] **Anggaran (budget):** `routes/budget.php`, `BudgetController`, `BudgetEntry`, `resources/views/budget/**`, `BudgetTest`. Only the proker's Koordinators submit entries; HOD approves or rejects them; Ketupel and the Dosen Pembina read. Totals count approved entries only.
 - [x] **Akun saya, Oprec & Internship:** `routes/programs.php`, their controllers, models `OprecVacancy`/`OprecApplicant`/`Intern`, views, migration `2026_12_01_200400`, `ProgramsTest`.
+- [x] **HOD Proker, Timeline, To-do & member dashboard:** `routes/timeline.php`, `routes/tasks.php`, `TimelineController`, `TaskController`, `HomeController`, models `TimelineItem`/`Task`, migration `2026_12_01_200600`, `DemoSeeder` (presentation data, deletes the active period's prokers), and their tests.
 
 ---
 

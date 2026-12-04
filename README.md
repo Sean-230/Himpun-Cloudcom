@@ -265,7 +265,11 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **AI integration** (proker progress summary) | 🟡 Tried locally with a real Gemini key; set `GEMINI_API_KEY` on the server and check it there | Sean |
 | **Budget** (`/anggaran`) | 🟢 Rencana & realisasi per proker; the proker's Koordinators submit, HOD approves or rejects, Ketupel and Dosen read. No receipt uploads yet | Sean |
 | **My account** (`/akun`) | 🟢 Everyone previews their own details, memberships and prokers | Sean |
-| **Oprec** (`/oprec`) | 🟢 HOD opens vacancies, reviews applicants and adds members; members apply. No public page for non-members yet | Sean |
+| **Oprec** (`/oprec`) | 🟢 HOD (and a proker's HOD Proker) opens vacancies, reviews applicants and adds members; members apply. No public page for non-members yet | Sean |
+| **Timeline** (`/timeline`) | 🟢 Everyone sees agenda names and dates; detail and to-dos only for the proker's committee, HOD and Dosen. HOD and HOD Proker write | Sean |
+| **To-do** (`/todo`) | 🟢 Per proker division, with a due date; Koordinator keeps the list, HOD and HOD Proker add to it, members read | Sean |
+| **Member dashboard** (`/dashboard`, Koordinator & Anggota) | 🟢 Division request tickets, meetings, to-dos, prokers and upcoming timeline | Sean |
+| **HOD Proker** (committee role) | 🟢 One per proker; manages its meetings, timeline, to-dos and Oprec, reads its budget | Sean |
 | **Internship** (`/internship`, name can be changed, e.g. Pulse) | 🟢 HOD manages interns, mentors, score and status. No attendance yet | Sean |
 | **Approvals, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 
@@ -273,7 +277,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 
 ## 🗄️ Database Structure
 
-Himpun has **20 domain tables** (+ Laravel system tables).
+Himpun has **21 domain tables** (+ Laravel system tables).
 
 ```mermaid
 erDiagram
@@ -330,7 +334,8 @@ erDiagram
 | **`budget_entries`** | `id`, `proker_id`, `proker_division_id`?, `kind` (`planned`/`actual`), `type` (`income`/`expense`), `category`, `description`, `amount`, `entry_date`, `receipt_path`, `recorded_by`, `status` (`pending`/`approved`/`rejected`), `decided_by`? | ✅ `BudgetEntry` | **Sean** *(Anggaran)* |
 | **`oprec_vacancies`** | `id`, `proker_id`, `proker_division_id`?, `title`, `quota`, `requirements`, `opens_at`, `closes_at`, `status` | ✅ `OprecVacancy` | **Sean** *(Oprec)* |
 | **`oprec_applicants`** | `id`, `oprec_vacancy_id`, `user_id`, `status`, `notes`, `proker_assignment_id`? · `UNIQUE(oprec_vacancy_id, user_id)` | ✅ `OprecApplicant` | **Sean** *(Oprec)* |
-| **`tasks`** | `id`, `proker_id`, `proker_division_id`?, `created_by`?, `title`, `description`, `due_on`, `priority`, `status` | ⚪ No model yet | Unassigned *(Tasks)* |
+| **`tasks`** | `id`, `proker_id`, `proker_division_id`?, `created_by`?, `title`, `description`, `due_on`, `priority`, `status`, `from_hod` | ✅ `Task` | **Sean** *(To-do)* |
+| **`timeline_items`** | `id`, `proker_id`, `title`, `starts_on`, `ends_on`?, `detail`? | ✅ `TimelineItem` | **Sean** *(Timeline)* |
 | **`task_assignees`** | `task_id` (FK), `proker_assignment_id` (FK) · `PRIMARY(task_id, proker_assignment_id)` | ⚪ Pivot table | Unassigned *(Tasks)* |
 | **`approvals`** | `id`, `approvable` (morphs), `step`, `required_role`, `status`, `acted_by`?, `acted_at`, `note` | ⚪ No model yet | Unassigned *(Approvals)* |
 | **`documents`** | `id`, `proker_id`, `type` (`proposal`/`lpj`/`other`), `title`, `path`, `status`, `uploaded_by` | ⚪ No model yet | Unassigned *(Documents)* |

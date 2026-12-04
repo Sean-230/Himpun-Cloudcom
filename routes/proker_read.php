@@ -6,6 +6,7 @@ use App\Http\Controllers\ProkerStatusController;
 use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Proker;
+use App\Models\ProkerAssignment;
 use App\Support\Access;
 use App\Support\ProkerAccess;
 use Illuminate\Support\Facades\Route;
@@ -39,19 +40,30 @@ Route::middleware(['auth'])->group(function () {
         return view('proker.show', [
             'proker' => $proker,
             'canEdit' => Access::is('hod'),
+            'canMeet' => ProkerAccess::canManage($me, $proker),
+            // Who may be appointed HOD Proker: this term's members without another role here.
+            'hodCandidates' => Access::is('hod')
+                ? Membership::with('user')
+                    ->where('organisation_id', $proker->organisation_id)->where('term_id', $proker->term_id)->where('status', 'active')
+                    ->whereNotIn('id', $proker->assignments->where('role', '!=', ProkerAssignment::ROLE_HOD)->pluck('membership_id'))
+                    ->get()->sortBy(fn ($m) => $m->user->name)
+                : collect(),
             'me' => $me,
             'members' => $members,
         ]);
     })->whereNumber('id')->name('proker.show');
 
-    // Jobdesc & meeting CRUD (HOD only, enforced in controller -> 403 otherwise).
+    // Student Union HOD or the proker's HOD Proker, checked in the controller.
+    Route::post('/proker/{proker}/meeting', [ProkerDetailController::class, 'storeMeeting'])->name('proker.meeting.store');
+    Route::delete('/proker/{proker}/meeting/{meeting}', [ProkerDetailController::class, 'destroyMeeting'])->name('proker.meeting.destroy');
+
+    // Jobdesc, committee and status (HOD only, enforced in controller -> 403 otherwise).
     Route::middleware('role:hod')->group(function () {
         Route::post('/proker/{proker}/assignments', [ProkerAssignmentController::class, 'store'])->name('proker.assignments.store');
         Route::post('/proker/{proker}/jobdesc/{jobdesc}', [ProkerDetailController::class, 'toggleJobdesc'])->name('proker.jobdesc.toggle');
         Route::post('/proker/{proker}/division/{division}/jobdesc', [ProkerDetailController::class, 'storeJobdesc'])->name('proker.jobdesc.store');
         Route::delete('/proker/{proker}/jobdesc/{jobdesc}', [ProkerDetailController::class, 'destroyJobdesc'])->name('proker.jobdesc.destroy');
-        Route::post('/proker/{proker}/meeting', [ProkerDetailController::class, 'storeMeeting'])->name('proker.meeting.store');
-        Route::delete('/proker/{proker}/meeting/{meeting}', [ProkerDetailController::class, 'destroyMeeting'])->name('proker.meeting.destroy');
+        Route::put('/proker/{proker}/hod', [ProkerAssignmentController::class, 'setHod'])->name('proker.hod.update');
         Route::patch('/proker/{proker}/status', [ProkerStatusController::class, 'update'])->name('proker.status.update');
     });
 });
