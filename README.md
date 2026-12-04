@@ -26,8 +26,8 @@ flowchart TD
     DOSEN["🎓 Dosen Pembina (Faculty Advisor)<br/>Advisory guidance, mentoring & problem resolution"]
     HOD["🏛️ HOD (Head of Department / Executive Board)<br/>President, Vice President, Secretary, Treasurer"]
     KOOR["🎯 Koordinator (Division Leads)<br/>Leads Tech, PDD, Event, Properties, Social Relation"]
-    STAFF["⚡ Members & Staff<br/>Active committee members"]
-    PULSE["🌱 Pulse Interns<br/>SU IMT Talent Incubation Pipeline"]
+    STAFF["⚡ Anggota<br/>Members of a division"]
+    PULSE["🌱 Magang<br/>Interns, e.g. the Pulse program"]
 
     DOSEN -. Advisory & Dispute Resolution .-> HOD
     DOSEN -. Mentorship & Guidance .-> STAFF
@@ -46,8 +46,8 @@ flowchart TD
   - 💰 **Bendahara** (Treasurer) & **Asisten Bendahara** (Assistant Treasurer)
   - 📝 **Secretary** (Sekretaris) & **Asisten Secretary** (Assistant Secretary)
 - **Koordinator**: Divisional coordinators leading standing operational teams (default baseline: Tech, PDD Design, PDD Dokum, Event, Social Relation, Properties — fully customizable per period by Dosen Pembina).
-- **Members / Staff**: Core committee members executing operational job descriptions (jobdescs) and daily responsibilities (headcount per division is flexible).
-- **Magang / Pulse Program**: An exclusive internship and talent pipeline for Student Union IMT, introducing junior student cohorts to organizational culture, committee responsibilities, and hands-on event execution before full induction.
+- **Anggota (Members)**: Members executing operational job descriptions (jobdescs) and daily responsibilities (headcount per division is flexible).
+- **Magang (Interns)**: The internship program, called Pulse at SU IMT (each cabinet can rename it). HOD adds interns, gives each a mentor and a score, and an intern who passes becomes an Anggota.
 
 ---
 
@@ -69,28 +69,34 @@ Himpun's initial phase models the standing structure of **Student Union IMT** (I
 ## 🎯 How Work Programs (Proker) Work
 
 > [!NOTE]
-> This section describes how the organisation works. Not in the app yet: Disband, ratification by the Dosen Pembina, Oprec for people without an account, task sign-offs and approval chains. Today only the HOD changes a proker's status.
+> Not in the app yet: disbanding a proker, approval by the Dosen Pembina, Oprec for students outside the union, and task sign-offs. Only the Student Union HOD changes a proker's status.
 
 Beyond standing daily operations, the lifeblood of a student union lies in **Work Programs (Program Kerja / Proker)** — large events, workshops, hackathons, and campaigns. Each Proker operates with its own lifecycle, project-based committee structure, and staffing pipeline.
 
 ### 1. Proker Lifecycle
 
+Every proker moves through five statuses. Only the Student Union HOD changes the status.
+
 ```mermaid
 stateDiagram-v2
-    [*] --> HistoricalPool: Carried Over from Previous Period
-    HistoricalPool --> Repeat: Approved to Run Again
-    HistoricalPool --> Disband: Discontinued / Archived
-    [*] --> NewProker: Proposed as New Initiative
-    NewProker --> FormCommittee: Ratified by HOD & Dosen Pembina
-    Repeat --> FormCommittee: Ratified by HOD & Dosen Pembina
-    FormCommittee --> Execution: Event Rollout & Tasks
-    Execution --> LPJ: Accountability Reporting (LPJ)
-    LPJ --> HistoricalPool: Archived to Next Period
+    [*] --> Usulan: HOD creates the proker (new, or a repeat of an earlier one)
+    Usulan --> PembentukanPanitia: Committee is formed
+    PembentukanPanitia --> Berjalan: Work starts
+    Berjalan --> LPJ: Event is over, report (LPJ) is written
+    LPJ --> Selesai: Proker is closed
+    Selesai --> [*]: Kept as an archive
 ```
 
-- **Repeat (Lanjutan)**: Flagship annual or recurring programs inherited from past periods (e.g., orientation events, annual exhibitions).
-- **Disband / Archive**: Programs that are officially retired, completed, or omitted for the current administrative year.
-- **Create New (Baru)**: Fresh initiatives proposed and approved for the current term.
+| Status | What it means in the app |
+|---|---|
+| **Usulan** | Proposed. Once a proker leaves this status, it cannot go back. |
+| **Pembentukan panitia** | The committee is being formed. |
+| **Berjalan** | Running. To-dos, timeline, budget and AI advice are used most here. |
+| **LPJ** | The event is over and the report is being made. |
+| **Selesai** | Finished. The proker becomes an archive (see [Finished prokers](#finished-prokers)). |
+
+- **New (`new`)**: a proker that is new this period.
+- **Repeat (`repeat`)**: a proker that runs again. It links to the same proker from an earlier period.
 
 ---
 
@@ -124,19 +130,18 @@ Proker committee staffing follows a defined delegation funnel:
 
 ```mermaid
 flowchart TD
-    K["1. HOD Appoints PJ & HOD Proker"] --> H["2. HOD & PJ Assign Divisional Leads"]
-    H --> M["3. PJ & HOD Select Staff & Koordinator<br/>(Pulled from existing Student Union members)"]
-    M --> CHECK{"Headcount / Skills<br/>Sufficient?"}
-    CHECK -- Yes --> READY["🎉 Proker Committee Complete"]
-    CHECK -- No --> OPREC["4. Open Recruitment (Oprec)<br/>Open Committee Vacancies to External / General Students"]
-    OPREC --> SCREEN["Screening & Interview by HOD / HOD Proker"]
+    K["1. HOD creates the proker<br/>and picks the PJ & HOD Proker"] --> H["2. HOD picks the divisions"]
+    H --> M["3. HOD picks a Koordinator and members per division<br/>(from this period's union members)"]
+    M --> CHECK{"Enough people?"}
+    CHECK -- Yes --> READY["🎉 Committee complete"]
+    CHECK -- No --> OPREC["4. Oprec<br/>HOD or HOD Proker opens a vacancy"]
+    OPREC --> SCREEN["Members apply;<br/>HOD or HOD Proker accepts or rejects"]
     SCREEN --> READY
 ```
 
-1. **PJ & HOD Proker**: Appointed by the Student Union HOD.
-2. **HOD Oversight**: The executive HOD (President, VP, Secretary, Treasurer) oversees the event.
-3. **Internal Member Assignment**: The PJ and HOD collaboratively draft and assign **Koordinators** and **Members** from the existing Student Union roster.
-4. **Open Recruitment (Oprec / Committee Vacancy)**: If additional headcount or specialized skills are required beyond the active union roster, the Proker opens an **Open Recruitment** campaign allowing general campus students to apply.
+1. **PJ & HOD Proker**: The Student Union HOD picks them when creating or editing the proker.
+2. **Koordinators & members**: The Student Union HOD picks them per division on the proker page. One person has one role per proker.
+3. **Oprec**: If a division needs more people, the HOD or that proker's HOD Proker opens a vacancy. Members of this period apply. An accepted applicant joins the division as a member.
 
 ---
 
@@ -147,10 +152,11 @@ In a student union, members are rarely confined to a single static responsibilit
 > [!TIP]
 > **Flexible Many-to-Many Assignments**: A single committee member can simultaneously hold **multiple job roles across multiple Prokers** (e.g. serving as *Tech Koordinator* in an Annual Hackathon, *PDD Design Staff* in Orientation Camp, while maintaining their standing role in the union).
 
-Himpun accommodates this through dynamic project scoping:
-- **Cross-Proker Capacity Overview**: Real-time dashboard showing every member’s active assignments across all ongoing events to balance workloads, detect timeline clashes, and prevent burnout.
-- **Context-Switching Dashboard**: Members can seamlessly switch active Proker workspaces in the UI to view relevant task boards, timelines, and communications for each project.
-- **Per-Proker Granular Permissions**: Role permissions are scoped per Proker — a student can have elevated coordinator permissions in Proker A, while holding standard member rights in Proker B.
+What the app does with this today:
+- **One role per proker**: a person has one role in each proker, but can be in many prokers at once.
+- **Rights per proker**: what you can do depends on your role in that proker. For example, a Koordinator in Proker A can edit its to-dos, while being a normal member in Proker B.
+- **My account (`/akun`)**: everyone sees all their prokers and roles in one place.
+- **Dosen Pembina**: sees every student's prokers and roles across periods.
 
 ---
 
@@ -177,7 +183,7 @@ flowchart RL
 - **Strict Hierarchical Escalation**: Members communicate exclusively with their **Koordinator**. Coordinators consolidate updates and consult the **HOD Proker**. The HOD Proker reports to the **PJ**.
 - **Role of Dosen Pembina**: If unresolvable obstacles or organizational deadlock arise, the PJ and HOD Proker consult the **Dosen Pembina** for guidance and resolution.
 - **No Bypassing**: Team members do not skip levels directly to the PJ or Dosen Pembina, keeping operational focus clear and structured.
-- **In-App ERP Enforcement (planned)**: Himpun will mirror this rule in task review gates, approval chains, and ticket escalation (e.g. task sign-offs flow: Member $\rightarrow$ Koordinator $\rightarrow$ HOD Proker $\rightarrow$ PJ).
+- **In the app**: to-dos belong to a division, and division requests go from one Koordinator to another. Task sign-offs along this chain are not built yet.
 
 ---
 
@@ -205,7 +211,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
   - [x] **Proker & Dosen Pembina Database Overhaul (6 pts):**
     - Migrations `2026_12_01_200000`–`200200` (`proker_division_jobdescs`, `proker_meetings`, `prokers.location`, `UNIQUE(proker_id, membership_id)`, `UNIQUE(proker_id, name)`, `users.password` nullable + `activated_at` + `deleted_at`, `organisations.advisor_user_id`, term-scoped `divisions.term_id` & `jobdescs.term_id`, Postgres FK indexes)
     - Models (`Proker`, `ProkerDivision`, `ProkerAssignment`, `ProkerDivisionJobdesc`, `ProkerMeeting`) + `ProkerStatus` enum + updated `User`/`Organisation`/`Term`/`Division`/`Jobdesc` + `ProkerSchemaTest` (6/6 passing)
-    - Supabase PostgreSQL (`lhnoaslcoadicdgrmesd`, private schema `himpun`) live, migrated (27 tables), and seeded (42 users)
+    - Supabase PostgreSQL (`lhnoaslcoadicdgrmesd`, private schema `himpun`) live and migrated up to `2026_12_01_200900` (29 tables: 21 for the app, 8 for Laravel), seeded with members and demo data
   - [x] **Create Proker Routes, Backend & Form Wiring (6 pts):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController`, `StoreProkerRequest` (DB transaction, 1 person 1 role, PJ and HOD Proker, unique divisions, valid jobdescs, Hari-H ≥ today, repeat link), wired `/proker/baru` to live DB members/past prokers + server error banner
   - [x] **Create-Flow Tests & WIB Timezone (2 pts):** `config/app.php` set to `Asia/Jakarta`, `ProkerCreateTest` (incl. `Carbon::setTestNow` WIB check), JS tests passing, Vite build & Pint clean
 - **Remaining features:**
@@ -364,6 +370,8 @@ erDiagram
     prokers ||--o{ budget_entries : tracks
     prokers ||--o{ documents : stores
     prokers ||--o{ tasks : has
+    prokers ||--o{ timeline_items : plans
+    memberships ||--o{ interns : mentors
     tasks ||--o{ task_assignees : assigned
     proker_assignments ||--o{ task_assignees : works_on
     prokers ||--o{ oprec_vacancies : opens
@@ -430,6 +438,8 @@ composer -V
 
 ### 2. Installation & Run
 
+You also need Node.js (version 22 or newer for realtime).
+
 ```bash
 # 1. Clone repository
 git clone https://github.com/Sean-230/Himpun-Cloudcom.git
@@ -439,22 +449,44 @@ cd Himpun-Cloudcom
 composer install
 npm install
 
-# 3. Setup environment & database
+# 3. Setup environment & database (SQLite by default)
 cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
 
-# 4. Start the app (PHP server + Vite together)
+# 4. Start the app: PHP server, queue, logs and Vite together
 composer run dev
-# or separately: php artisan serve  and  npm run dev
 ```
 
-### 3. Try the roles
+Open http://localhost:8000.
 
-Seed with `php artisan db:seed --class=OrganisationSeeder` (local database only), then sign in with a seeded member's email and the password `password`. Roles come from the member's jobdesc: see `app/Support/Access.php`.
+### 3. Fill in demo data
 
-### 4. Run the tests
+Run this on a local database only, never on Supabase by accident:
+
+```bash
+php artisan db:seed --class=OrganisationSeeder   # members, divisions and jobdescs
+php artisan db:seed --class=ProkerSeeder         # baseline prokers
+php artisan db:seed --class=DemoSeeder           # demo prokers, to-dos, budgets and an earlier period
+```
+
+Sign in with a seeded member's email and the password `password`. Roles come from the member's jobdesc and proker roles: see `app/Support/Access.php` and `app/Support/ProkerAccess.php`.
+
+### 4. Optional: AI and realtime
+
+- **AI**: put a Google Gemini key in `GEMINI_API_KEY` in `.env`. Without it, the AI buttons are hidden.
+- **Realtime**: needs Supabase. Put `SUPABASE_URL` and `SUPABASE_SECRET_KEY` in `.env`, keep `composer run dev` running, then in a second terminal:
+
+```bash
+cd realtime
+npm ci
+npm start
+```
+
+Open http://localhost:3000 instead of port 8000. More in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
+### 5. Run the tests
 
 ```bash
 php artisan test
