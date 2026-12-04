@@ -5,12 +5,14 @@ use App\Http\Controllers\ProkerAssignmentController;
 use App\Http\Controllers\ProkerDetailController;
 use App\Http\Controllers\ProkerStatusController;
 use App\Models\Membership;
-use App\Models\Organisation;
 use App\Models\Proker;
 use App\Models\ProkerAssignment;
+use App\Models\ProkerDivision;
+use App\Models\Task;
 use App\Models\Term;
 use App\Support\Access;
 use App\Support\ProkerAccess;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -29,16 +31,32 @@ Route::middleware(['auth'])->group(function () {
     })->name('proker.index');
 
     Route::get('/proker/{id}', function (int $id) {
-        $organisation = Organisation::first();
-        $proker = Proker::with([
+        $proker = Proker::find($id) ?? abort(404);
+
+        $me = Access::me();
+        abort_unless(ProkerAccess::canSee($me, $proker), 403);
+
+        // A finished proker is an archive: everyone but HOD gets only their own division, and the full page is never loaded.
+        if ($proker->status === ProkerStatus::Selesai && $me['role'] !== 'hod') {
+            $mine = $proker->assignments()->whereHas('membership', fn ($q) => $q->where('user_id', $me['id']))->first();
+            $division = $mine?->proker_division_id
+                ? ProkerDivision::with('jobdescs')->withCount('assignments')->find($mine->proker_division_id)
+                : null;
+
+            return view('proker.archived', [
+                'proker' => $proker->load('term'),
+                'role' => ProkerAccess::roleLabel($proker, Auth::user()),
+                'division' => $division,
+                'tasks' => $division ? Task::where('proker_division_id', $division->id)->pluck('status') : collect(),
+            ]);
+        }
+
+        $proker->load([
             'divisions.jobdescs',
             'divisions.assignments.membership.user',
             'assignments.membership.user',
             'meetings',
-        ])->find($id) ?? abort(404);
-
-        $me = Access::me();
-        abort_unless(ProkerAccess::canSee($me, $proker), 403);
+        ]);
 
         $members = Membership::with('user')
             ->where('organisation_id', $proker->organisation_id)->where('term_id', $proker->term_id)->where('status', 'active')

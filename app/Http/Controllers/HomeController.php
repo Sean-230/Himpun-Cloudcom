@@ -22,7 +22,9 @@ class HomeController extends Controller
             ->get();
         $divisionIds = $assignments->pluck('proker_division_id')->filter()->values();
         // PJ and HOD Proker follow their whole proker.
-        $leadProkerIds = $assignments->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_HOD])->pluck('proker_id')->values();
+        $leadProkerIds = $assignments->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_HOD])
+            // A finished proker is archived: PJ and HOD Proker no longer follow all of it.
+            ->filter(fn ($a) => $a->proker->status !== ProkerStatus::Selesai)->pluck('proker_id')->values();
         $koorMeetingProkerIds = $leadProkerIds->merge($assignments->where('role', ProkerAssignment::ROLE_KOORDINATOR)->pluck('proker_id'));
 
         $today = today()->toDateString();

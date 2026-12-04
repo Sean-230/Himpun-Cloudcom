@@ -8,10 +8,10 @@
 
 **Himpun** (derived from *Himpunan* / *menghimpun*) is a specialized ERP platform purpose-built for university student unions (*Himpunan Mahasiswa*), student councils, mentoring boards, and student activity units (UKMs). 
 
-It bridges the gap between chaotic spreadsheets and rigid corporate ERPs by modeling how student-led committees actually operate: faculty advisory guidance, executive leadership (HOD), standing operational divisions, dynamic work programs (Proker), event-specific leadership (Ketupel), open recruitment drives, and talent incubation pipelines.
+It bridges the gap between chaotic spreadsheets and rigid corporate ERPs by modeling how student-led committees actually operate: faculty advisory guidance, executive leadership (HOD), standing operational divisions, dynamic work programs (Proker), event-specific leadership (PJ), open recruitment drives, and talent incubation pipelines.
 
 > [!NOTE]
-> **Status:** a working Laravel app with real login, database persistence and role-based screens (HOD, Koordinator, Anggota, Dosen Pembina). Open items: SSH key deploy and a check of the AI summary on the server (see Feature Status below).
+> **Status:** a working Laravel app with real login, database persistence and role-based screens (Dosen Pembina, HOD, Koordinator, Anggota, Magang). Open items: SSH key deploy, and setting up AI and realtime on the server (see [Feature Status](#-feature-status--roadmap)).
 
 ---
 
@@ -47,7 +47,7 @@ flowchart TD
   - 📝 **Secretary** (Sekretaris) & **Asisten Secretary** (Assistant Secretary)
 - **Koordinator**: Divisional coordinators leading standing operational teams (default baseline: Tech, PDD Design, PDD Dokum, Event, Social Relation, Properties — fully customizable per period by Dosen Pembina).
 - **Members / Staff**: Core committee members executing operational job descriptions (jobdescs) and daily responsibilities (headcount per division is flexible).
-- **Pulse Program**: An exclusive internship and talent pipeline for Student Union IMT, introducing junior student cohorts to organizational culture, committee responsibilities, and hands-on event execution before full induction.
+- **Magang / Pulse Program**: An exclusive internship and talent pipeline for Student Union IMT, introducing junior student cohorts to organizational culture, committee responsibilities, and hands-on event execution before full induction.
 
 ---
 
@@ -96,15 +96,14 @@ stateDiagram-v2
 
 ### 2. Proker Committee Structure (Panitia Proker)
 
-Every Proker is headed by a **Ketua Pelaksana (Ketupel)** who sets and customizes the divisions required for that specific event.
-
-In an event, the **HOD** oversight body remains the same (President, Vice President, Secretary, Treasurer):
+Every Proker is led by a **PJ (Penanggung Jawab)**, stored as `ketupel` in the database. Under the PJ is one **HOD Proker**. This is a role inside that proker only, not the Student Union HOD. The Student Union HOD oversees every proker.
 
 | Proker Leadership / Division | Role in the Project |
 |---|---|
 | 🎓 **Dosen Pembina** | Faculty advisory oversight, institutional validation, and ultimate escalation resolver. |
-| 👑 **Ketupel (Ketua Pelaksana)** | Project Head responsible for overall event planning, execution, timeline, budget, and coordination. |
-| 🏛️ **HOD** | Executive oversight body (President, VP, Secretary, Treasurer). |
+| 🏛️ **Student Union HOD** | Executive oversight body (President, VP, Secretary, Treasurer). Not part of the committee. |
+| 👑 **PJ (Penanggung Jawab)** | Head of the project: overall planning, execution and coordination. |
+| 🧭 **HOD Proker** | One per proker, under the PJ. Manages its meetings, timeline, to-dos and Oprec. |
 | 🎯 **Divisional Koordinators** | Field leaders heading each event division (Event, Inventory, People Relation, Marketing, PDD Dokum, PDD Design, Tech). |
 | ⚡ **Committee Members** | Active staff executing divisional work packages and tasks. |
 
@@ -125,18 +124,18 @@ Proker committee staffing follows a defined delegation funnel:
 
 ```mermaid
 flowchart TD
-    K["1. Ketupel Appointed & Approved by HOD"] --> H["2. HOD & Ketupel Assign Divisional Leads"]
-    H --> M["3. Ketupel & HODs Select Staff & Koordinator<br/>(Pulled from existing Student Union members)"]
+    K["1. HOD Appoints PJ & HOD Proker"] --> H["2. HOD & PJ Assign Divisional Leads"]
+    H --> M["3. PJ & HOD Select Staff & Koordinator<br/>(Pulled from existing Student Union members)"]
     M --> CHECK{"Headcount / Skills<br/>Sufficient?"}
     CHECK -- Yes --> READY["🎉 Proker Committee Complete"]
     CHECK -- No --> OPREC["4. Open Recruitment (Oprec)<br/>Open Committee Vacancies to External / General Students"]
-    OPREC --> SCREEN["Screening & Interview by Ketupel / HODs"]
+    OPREC --> SCREEN["Screening & Interview by HOD / HOD Proker"]
     SCREEN --> READY
 ```
 
-1. **Ketupel Designation**: Appointed and ratified by the HOD and Dosen Pembina.
+1. **PJ & HOD Proker**: Appointed by the Student Union HOD.
 2. **HOD Oversight**: The executive HOD (President, VP, Secretary, Treasurer) oversees the event.
-3. **Internal Member Assignment**: The Ketupel and HOD collaboratively draft and assign **Koordinators** and **Members** from the existing Student Union roster.
+3. **Internal Member Assignment**: The PJ and HOD collaboratively draft and assign **Koordinators** and **Members** from the existing Student Union roster.
 4. **Open Recruitment (Oprec / Committee Vacancy)**: If additional headcount or specialized skills are required beyond the active union roster, the Proker opens an **Open Recruitment** campaign allowing general campus students to apply.
 
 ---
@@ -159,14 +158,14 @@ Himpun accommodates this through dynamic project scoping:
 
 To prevent confusion and operational bottlenecks, every Proker enforces a strictly disciplined communication and reporting chain:
 
-$$\mathbf{Ketupel \longleftarrow HOD \longleftarrow Koordinator \longleftarrow Member}$$
+$$\mathbf{PJ \longleftarrow HOD\ Proker \longleftarrow Koordinator \longleftarrow Anggota}$$
 
 ```mermaid
 flowchart RL
     MEMBER["⚡ Member / Staff<br/>(Executes daily tasks & raises blockers)"]
     KOOR["🎯 Koordinator<br/>(Reviews work, consolidates sub-team)"]
-    HOD["🏛️ HOD<br/>(President, VP, Sec, Treas)"]
-    KETUPEL["👑 Ketupel<br/>(Project Head & Master Director)"]
+    HOD["🧭 HOD Proker<br/>(One per proker)"]
+    KETUPEL["👑 PJ<br/>(Project Head & Master Director)"]
     DOSEN["🎓 Dosen Pembina<br/>(Advisory Guidance & Blocker Resolution)"]
 
     MEMBER -->|"1. Reports to"| KOOR
@@ -175,10 +174,10 @@ flowchart RL
     KETUPEL -. "Consults on critical blockers" .-> DOSEN
 ```
 
-- **Strict Hierarchical Escalation**: Members communicate exclusively with their **Koordinator**. Coordinators consolidate updates and consult the **HOD**. The HOD directly coordinates with the **Ketupel**.
-- **Role of Dosen Pembina**: If unresolvable obstacles or organizational deadlock arise, the Ketupel and HOD consult the **Dosen Pembina** for guidance and resolution.
-- **No Bypassing**: Team members do not skip levels directly to the Ketupel or Dosen Pembina, keeping operational focus clear and structured.
-- **In-App ERP Enforcement (planned)**: Himpun will mirror this rule in task review gates, approval chains, and ticket escalation (e.g. task sign-offs flow: Member $\rightarrow$ Koordinator $\rightarrow$ HOD $\rightarrow$ Ketupel).
+- **Strict Hierarchical Escalation**: Members communicate exclusively with their **Koordinator**. Coordinators consolidate updates and consult the **HOD Proker**. The HOD Proker reports to the **PJ**.
+- **Role of Dosen Pembina**: If unresolvable obstacles or organizational deadlock arise, the PJ and HOD Proker consult the **Dosen Pembina** for guidance and resolution.
+- **No Bypassing**: Team members do not skip levels directly to the PJ or Dosen Pembina, keeping operational focus clear and structured.
+- **In-App ERP Enforcement (planned)**: Himpun will mirror this rule in task review gates, approval chains, and ticket escalation (e.g. task sign-offs flow: Member $\rightarrow$ Koordinator $\rightarrow$ HOD Proker $\rightarrow$ PJ).
 
 ---
 
@@ -207,7 +206,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
     - Migrations `2026_12_01_200000`–`200200` (`proker_division_jobdescs`, `proker_meetings`, `prokers.location`, `UNIQUE(proker_id, membership_id)`, `UNIQUE(proker_id, name)`, `users.password` nullable + `activated_at` + `deleted_at`, `organisations.advisor_user_id`, term-scoped `divisions.term_id` & `jobdescs.term_id`, Postgres FK indexes)
     - Models (`Proker`, `ProkerDivision`, `ProkerAssignment`, `ProkerDivisionJobdesc`, `ProkerMeeting`) + `ProkerStatus` enum + updated `User`/`Organisation`/`Term`/`Division`/`Jobdesc` + `ProkerSchemaTest` (6/6 passing)
     - Supabase PostgreSQL (`lhnoaslcoadicdgrmesd`, private schema `himpun`) live, migrated (27 tables), and seeded (42 users)
-  - [x] **Create Proker Routes, Backend & Form Wiring (6 pts):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController`, `StoreProkerRequest` (DB transaction, 1 person 1 role, PJ merged into Ketupel, unique divisions, valid jobdescs, Hari-H ≥ today, repeat link), wired `/proker/baru` to live DB members/past prokers + server error banner
+  - [x] **Create Proker Routes, Backend & Form Wiring (6 pts):** `routes/proker_write.php`, `routes/ai.php`, `ProkerWriteController`, `StoreProkerRequest` (DB transaction, 1 person 1 role, PJ and HOD Proker, unique divisions, valid jobdescs, Hari-H ≥ today, repeat link), wired `/proker/baru` to live DB members/past prokers + server error banner
   - [x] **Create-Flow Tests & WIB Timezone (2 pts):** `config/app.php` set to `Asia/Jakarta`, `ProkerCreateTest` (incl. `Carbon::setTestNow` WIB check), JS tests passing, Vite build & Pint clean
 - **Remaining features:**
   - [x] **`ProkerSeeder` (1 pt):** Seeds the 7 baseline prokers (with divisions, assignments, jobdescs, meetings); tested on SQLite, not yet run on Supabase
@@ -247,6 +246,61 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 
 ---
 
+## ✨ Features
+
+This is everything the app does today. In this section **HOD** means the Student Union HOD.
+
+| Page | What it does | Who can use it |
+|---|---|---|
+| **Login & register** (`/login`, `/register`) | Sign in. A student added by the Dosen Pembina or HOD sets a password on `/register`. | Everyone |
+| **Dashboard** (`/dashboard`) | HOD sees the whole union. Members see their division requests, meetings, to-dos, prokers and coming agenda. | HOD, Koordinator, Anggota, Magang |
+| **My account** (`/akun`) | Your own details, memberships and prokers. | Everyone |
+| **Members & divisions** (`/anggota`, `/divisi`, `/jobdesc`) | The people, divisions and jobdescs of the active period. | HOD manages |
+| **Dosen Pembina** (`/dosen`) | Periods, divisions, titles, students, password reset, and each student's history. | Dosen Pembina |
+| **Proker** (`/proker`) | Committee, divisions, jobdescs with deadlines, and weekly meetings. | HOD sees all; others see prokers they are in |
+| **Create & edit proker** (`/proker/baru`) | Create a proker, change its name, date and place, and choose the PJ and HOD Proker. | HOD |
+| **Committee members** (on the proker page) | Choose the Koordinator and members of each division. | HOD, and the PJ of a running proker |
+| **Division requests** (`/request-divisi`) | One division asks another for help and follows the status. | Koordinators send and answer |
+| **To-do** (`/todo`) | A to-do list per proker division, with due dates. | Koordinator, HOD Proker and HOD write; members read |
+| **Timeline** (`/timeline`) | Agenda of every proker. Details are only for its committee, HOD and Dosen. | Everyone reads; HOD and HOD Proker write |
+| **Budget** (`/anggaran`) | Plan, real spending and a budget limit per proker. | See [Budget](#budget) |
+| **Oprec** (`/oprec`) | Open committee vacancies, review applicants and add members. | HOD and HOD Proker manage; members apply |
+| **Internship** (`/internship`) | Interns, mentors, scores and status. A passed intern becomes a member. The program name can be changed. | HOD |
+| **Berkas** (`/berkas`) | Results of the current and earlier periods, and files per proker. | HOD |
+| **AI** (proker page and Berkas) | Advice, evaluation and period summary. | HOD, see [AI](#ai) |
+| **Realtime** (`realtime/`) | Open pages reload when data changes. | Everyone, when the relay runs |
+
+### Budget
+
+1. A Koordinator of the proker records a plan (*rencana*) or real spending (*realisasi*).
+2. HOD approves or rejects it. Only approved entries count. An approved entry is locked.
+3. HOD can set a **budget limit** per proker. The page shows the limit, the spending and what is left.
+4. The page warns from 80% and when spending is over the limit. It never blocks an entry.
+
+PJ, HOD Proker and Koordinators can read the budget of their running proker.
+
+### AI
+
+Only HOD can create and read AI text. It needs `GEMINI_API_KEY`; without it the AI buttons are hidden.
+
+| Where | What the AI writes |
+|---|---|
+| Running proker | Advice: is Hari-H close (14 days or less), which divisions to remind, is the budget nearly or fully used |
+| Finished proker | Summary and evaluation |
+| Berkas, per period | Summary of the whole period |
+
+Sent to Google Gemini: proker and division names, jobdesc titles, dates, counts and budget figures. **Not sent:** people's names, NIM, email, phone, to-do titles and descriptions. The answer is shown once and not kept.
+
+### Finished prokers
+
+A proker with status *Selesai* becomes an archive:
+
+- **HOD** sees the full page, the budget and the AI evaluation.
+- **Its former committee** sees a short read-only page: the proker's basic details and their own division's jobdescs and counts.
+- Its to-dos and budget are closed to its former committee, and it takes no new Oprec applications.
+
+---
+
 ## 📊 Feature Status & Roadmap
 
 | Module / Feature Area | Status | Owner |
@@ -262,8 +316,8 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Jobdesc targets & weekly meetings** | 🟢 Saved to the database from the proker detail page | Sean (tables), Dzacky (screens) |
 | **Proker list & detail** (`/proker`, `/proker/{id}`) | 🟢 Database-backed, with feature tests | Dzacky |
 | **Division requests** (koordinator to koordinator) | 🟢 Database-backed, with feature tests | Dzacky |
-| **AI integration** (proker progress summary) | 🟡 Tried locally with a real Gemini key; set `GEMINI_API_KEY` on the server and check it there | Sean |
-| **Budget** (`/anggaran`) | 🟢 Rencana & realisasi per proker; the proker's Koordinators submit, HOD approves or rejects, Ketupel and Dosen read. No receipt uploads yet | Sean |
+| **AI integration** (proker advice and evaluation) | 🟡 HOD only: running prokers get advice on Hari-H, divisions to remind and budget; finished ones an evaluation. Tried locally with a real Gemini key; set `GEMINI_API_KEY` on the server and check it there | Sean |
+| **Budget** (`/anggaran`) | 🟢 Rencana & realisasi per proker; the proker's Koordinators submit, HOD approves or rejects and sets a budget limit per proker (warning only), PJ and HOD Proker read. A finished proker's budget is HOD only. No receipt uploads yet | Sean |
 | **My account** (`/akun`) | 🟢 Everyone previews their own details, memberships and prokers | Sean |
 | **Oprec** (`/oprec`) | 🟢 HOD (and a proker's HOD Proker) opens vacancies, reviews applicants and adds members; members apply. No public page for non-members yet | Sean |
 | **Timeline** (`/timeline`) | 🟢 Everyone sees agenda names and dates; detail and to-dos only for the proker's committee, HOD and Dosen. HOD and HOD Proker write | Sean |
@@ -271,10 +325,10 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **Member dashboard** (`/dashboard`, Koordinator & Anggota) | 🟢 Division request tickets, meetings, to-dos, prokers and upcoming timeline | Sean |
 | **HOD Proker** (committee role) | 🟢 One per proker; manages its meetings, timeline, to-dos and Oprec, reads its budget | Sean |
 | **Berkas** (`/berkas`) | 🟢 HOD: figures and AI summary per period, proker files (stored on the server that received them) | Sean |
-| **Edit proker** (PJ, HOD Proker, name, date, place) | 🟢 HOD; finished prokers are listed and get an AI evaluation | Sean |
+| **Edit proker** (PJ, HOD Proker, name, date, place) | 🟢 HOD; finished prokers are an archive: full page for HOD, a short read-only page for their committee | Sean |
 | **Realtime updates** (`realtime/server.js`) | 🟡 Supabase Realtime to the browser over SSE; pages reload on changes. Tested with a stand-in, not yet against Supabase or on the server | Sean |
 | **Internship** (`/internship`, name can be changed, e.g. Pulse) | 🟢 HOD manages interns, mentors, score and status. No attendance yet | Sean |
-| **Approvals, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
+| **Approvals & task assignees** | ⚪ Tables exist, features not assigned yet | – |
 
 ---
 
@@ -329,7 +383,7 @@ erDiagram
 | **`jobdescs`** | `id`, `organisation_id` (FK), `term_id` (FK), `division_id`? (null for HOD; default 6 HOD titles), `title`, `description`, `level` | ✅ `Jobdesc` | **BB** *(per-term HOD/divisi 1.4)* |
 | **`memberships`** | `id`, `user_id`, `organisation_id`, `term_id`, `division_id`?, `jobdesc_id`?, `status` · `UNIQUE(user_id, organisation_id, term_id)` | ✅ `Membership` | **BB** *(Tab 1 & Tab 2 1.4)* |
 | **`interns`** | `id`, `membership_id` (unique FK), `mentor_membership_id` (FK), `cohort`, `score`, `status` | ✅ `Intern` | **Sean** *(Internship)* |
-| **`prokers`** | `id`, `organisation_id`, `term_id`, `previous_proker_id` (self-FK), `name`, `type` (`repeat`/`new`), `status` (`ProkerStatus`), `description`, `starts_on`, `ends_on`, `location` | ✅ `Proker` *(on `Sean`)* | **Sean** (2.1–2.4) |
+| **`prokers`** | `id`, `organisation_id`, `term_id`, `previous_proker_id` (self-FK), `name`, `type` (`repeat`/`new`), `status` (`ProkerStatus`), `description`, `starts_on`, `ends_on`, `location`, `budget_limit` (nullable rupiah cap set by HOD) | ✅ `Proker` *(on `Sean`)* | **Sean** (2.1–2.4) |
 | **`proker_divisions`** | `id`, `proker_id` (FK), `division_id` (nullable FK), `name` · `UNIQUE(proker_id, name)` | ✅ `ProkerDivision` *(on `Sean`)* | **Sean** (2.1–2.4) |
 | **`proker_assignments`** | `id`, `proker_id` (FK), `membership_id` (FK), `proker_division_id` (nullable FK), `role`, `reports_to_id` (self-FK) · `UNIQUE(proker_id, membership_id)` | ✅ `ProkerAssignment` *(on `Sean`)* | **Sean** (2.1–2.4) |
 | **`proker_division_jobdescs`** | `id`, `proker_division_id` (FK cascade), `title` (120), `days_before` (int, negative = after Hari-H), `done` (bool) | ✅ `ProkerDivisionJobdesc` *(on `Sean`)* | **Sean** (2.1) · *UI by Dzacky (3.5)* |
@@ -355,6 +409,8 @@ erDiagram
 - **Database**: SQLite (local dev & unit tests) / **Supabase (PostgreSQL)** (production)
 - **Frontend**: Blade, [Tailwind CSS v4](https://tailwindcss.com), [Alpine.js](https://alpinejs.dev), Vite, IBM Plex Sans
 - **Tests**: PHPUnit (PHP) and `node --test` (JavaScript logic)
+- **AI**: Google Gemini (`gemini-3.5-flash-lite`), called from `app/Services/Ai/ProkerSummary.php`
+- **Realtime**: Supabase Realtime and a small Node server (`realtime/`)
 - **Deployment**: GitHub Actions builds and tests on every push to `main`, then ships to CloudPanel over SSH
 
 ---

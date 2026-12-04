@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProkerStatus;
 use App\Models\DivisionRequest;
 use App\Models\Membership;
 use App\Models\OprecVacancy;
 use App\Models\Proker;
 use App\Models\ProkerAssignment;
 use App\Models\ProkerDivision;
+use App\Models\ProkerDivisionJobdesc;
 use App\Models\ProkerMeeting;
 use App\Models\Task;
 use App\Models\User;
@@ -252,5 +254,64 @@ class ProkerHodTest extends TestCase
 
         $proker = Proker::where('name', 'Proker Baru')->firstOrFail();
         $this->assertSame([ProkerAssignment::ROLE_HOD], $proker->assignments()->pluck('role')->all());
+    }
+
+    public function test_a_finished_proker_is_a_short_read_only_page_for_everyone_but_hod(): void
+    {
+        $this->appoint();
+        $this->proker->update(['status' => ProkerStatus::Selesai]);
+        $url = "/proker/{$this->proker->id}";
+        $event = $this->division($this->proker, 'Event');
+        $inventory = $this->division($this->proker, 'Inventory');
+        $mine = $event->jobdescs()->firstOrFail();
+        $theirs = ProkerDivisionJobdesc::create(['proker_division_id' => $inventory->id, 'title' => 'Jobdesc Gudang Rahasia', 'days_before' => 3, 'done' => false]);
+        $event->jobdescs()->where('id', '!=', $mine->id)->delete();
+        $felicia = $this->user('Felicia Hartono');
+
+        $page = $this->actingAs($felicia)->get($url)->assertOk()
+            ->assertSee('Techfest UC 2026')->assertSee('Auditorium UC')->assertSee('Selesai')->assertSee('Koordinator Event')
+            ->assertSee('Divisi Event')->assertSee($mine->title)
+            ->assertDontSee('prokerDetail')->assertDontSee('Inventory')->assertDontSee($theirs->title)->assertDontSee('Saran AI')
+            ->assertDontSee('Anggaran');
+        foreach (['Rafael Santoso', 'Bryan Santoso', 'Angeline Chandra', 'Hana Proker'] as $name) {
+            $page->assertDontSee($name);
+        }
+        $page->assertDontSee($felicia->email)->assertDontSee($this->user('Rafael Santoso')->email);
+
+        // No division: header facts and a note only.
+        foreach (['Rafael Santoso', 'Hana Proker'] as $name) {
+            $this->actingAs($this->user($name))->get($url)->assertOk()
+                ->assertSee('Kamu tidak memegang divisi di proker ini.')->assertDontSee('Inventory')->assertDontSee('Jobdesc Gudang Rahasia');
+        }
+
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+        $this->actingAs($this->user('Clarissa Tan'))->get($url)->assertOk()->assertSee('Inventory')->assertSee('Jobdesc Gudang Rahasia');
+    }
+
+    public function test_a_finished_proker_is_closed_to_hod_proker_pj_and_koordinator_writes(): void
+    {
+        $this->appoint();
+        $event = $this->division($this->proker, 'Event');
+        $task = Task::create(['proker_id' => $this->proker->id, 'proker_division_id' => $event->id, 'title' => 'To-do Arsip Rahasia', 'due_on' => '2026-12-20', 'status' => 'todo']);
+        $felicia = $this->user('Felicia Hartono');
+        $agenda = ['title' => 'Agenda', 'starts_on' => '2026-12-20'];
+
+        // Still running: the same people may write.
+        $this->actingAs($this->hod)->post("/timeline/{$this->proker->id}", $agenda)->assertRedirect();
+        $this->actingAs($felicia)->get('/todo')->assertSee('To-do Arsip Rahasia');
+
+        $this->proker->update(['status' => ProkerStatus::Selesai]);
+
+        $this->actingAs($this->hod)->post("/timeline/{$this->proker->id}", $agenda)->assertForbidden();
+        $this->postJson("/proker/{$this->proker->id}/meeting", ['scope' => 'pleno', 'weekday' => 1, 'starts_at' => '19:00'])->assertForbidden();
+        $this->patch("/todo/{$task->id}/status", ['status' => 'done'])->assertForbidden();
+        $this->actingAs($felicia)->patch("/todo/{$task->id}/status", ['status' => 'done'])->assertForbidden();
+        $this->get('/todo')->assertDontSee('To-do Arsip Rahasia');
+        $this->get('/dashboard')->assertDontSee('To-do Arsip Rahasia');
+        $this->get('/timeline')->assertOk()->assertDontSee('To-do Arsip Rahasia');
+        $this->actingAs($this->user('Rafael Santoso'))->postJson("/proker/{$this->proker->id}/assignments", ['division_id' => $event->id, 'assignments' => []])->assertForbidden();
+
+        // HOD keeps full access.
+        $this->actingAs($this->user('Clarissa Tan'))->patch("/todo/{$task->id}/status", ['status' => 'done'])->assertRedirect();
     }
 }

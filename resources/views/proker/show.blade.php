@@ -54,13 +54,13 @@
         </div>
     </dl>
 
-    @if (filled(config('services.gemini.key')))
+    @if ($canEdit && filled(config('services.gemini.key')))
         <section class="mt-6 rounded-xl border border-line p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-base font-semibold">{{ $proker->status === \App\Enums\ProkerStatus::Selesai ? 'Rangkuman dan evaluasi AI' : 'Ringkasan AI' }}</h2>
+                <h2 class="text-base font-semibold">{{ $proker->status === \App\Enums\ProkerStatus::Selesai ? 'Rangkuman dan evaluasi AI' : 'Saran AI' }}</h2>
                 <form method="POST" action="{{ route('proker.summary', $proker) }}" x-data="{ busy: false }" @submit="busy = true">
                     @csrf
-                    <button type="submit" :disabled="busy" class="h-8 rounded-lg px-3 text-[13px] font-medium ring-1 ring-line hover:bg-black/5 disabled:opacity-50" x-text="busy ? 'Menyusun…' : 'Buat ringkasan'">Buat ringkasan</button>
+                    <button type="submit" :disabled="busy" class="h-8 rounded-lg px-3 text-[13px] font-medium ring-1 ring-line hover:bg-black/5 disabled:opacity-50" x-text="busy ? 'Menyusun…' : '{{ $proker->status === \App\Enums\ProkerStatus::Selesai ? 'Buat rangkuman' : 'Buat saran' }}'">{{ $proker->status === \App\Enums\ProkerStatus::Selesai ? 'Buat rangkuman' : 'Buat saran' }}</button>
                 </form>
             </div>
             @if (session('ai_summary'))
@@ -69,7 +69,7 @@
             @elseif (session('ai_error'))
                 <p class="mt-3 text-bad" role="alert">{{ session('ai_error') }}</p>
             @else
-                <p class="mt-2 text-[13px] text-muted">Nama proker, divisi, jobdesc, tenggat, jumlah to-do dan panitia, serta total anggaran (kalau kamu boleh melihatnya) dikirim ke Google (Gemini). Nama anggota tidak dikirim.</p>
+                <p class="mt-2 text-[13px] text-muted">Nama proker, nama divisi, judul jobdesc, tenggat, jumlah to-do (judul to-do tidak), jumlah panitia, nama divisi tanpa koordinator, serta angka anggaran dan budget dikirim ke Google (Gemini). Nama orang, NIM, email, nomor telepon, dan deskripsi proker tidak dikirim.</p>
             @endif
         </section>
     @endif

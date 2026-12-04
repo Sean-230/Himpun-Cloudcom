@@ -37,7 +37,7 @@ class DemoSeeder extends Seeder
         'Hackfest' => [
             'status' => ProkerStatus::Berjalan, 'type' => 'repeat', 'date' => '2027-01-23', 'location' => 'Auditorium Universitas Ciputra',
             'description' => 'Hackathon 24 jam untuk mahasiswa se-Jawa Timur dengan tema solusi digital bagi UMKM lokal.',
-            'ketupel' => 'Angeline Chandra', 'hod' => 'Jessica Lau', 'jobdescDone' => 2,
+            'ketupel' => 'Angeline Chandra', 'hod' => 'Jessica Lau', 'jobdescDone' => 2, 'limit' => 20000000,
             'divisions' => [
                 'Event' => ['Rafael Santoso', 'Samuel Budiman', 'Natasha Gozali'],
                 'PDD Dokum' => ['Bella Wirawan', 'Nathan Setiadi', 'Cindy Hermawan'],
@@ -59,7 +59,7 @@ class DemoSeeder extends Seeder
         'NPLC' => [
             'status' => ProkerStatus::Berjalan, 'type' => 'repeat', 'date' => '2027-02-20', 'location' => 'Gedung UC Lantai 7',
             'description' => 'Kompetisi pemrograman dan logika tingkat nasional untuk siswa SMA/SMK, babak penyisihan online dan final onsite.',
-            'ketupel' => 'Rafael Santoso', 'hod' => 'Kevin Pratama', 'jobdescDone' => 2,
+            'ketupel' => 'Rafael Santoso', 'hod' => 'Kevin Pratama', 'jobdescDone' => 2, 'limit' => 3000000, // realisasi 2.685.000: near the limit
             'divisions' => [
                 'Event' => ['Felicia Hartono', 'Jessica Lau', 'Kenneth Alamsyah'],
                 'PDD Dokum' => ['Valerie Susanto', 'Jonathan Kurniawan', 'Reynaldo Tjandra'],
@@ -82,7 +82,7 @@ class DemoSeeder extends Seeder
         'Red Carpet Night' => [
             'status' => ProkerStatus::PembentukanPanitia, 'type' => 'new', 'date' => '2027-04-10', 'location' => 'Ballroom Ciputra World Surabaya',
             'description' => 'Malam apresiasi pengurus dan anggota SU IMT dengan konsep red carpet, awarding, dan penampilan talent.',
-            'ketupel' => 'Stella Rahardja', 'hod' => 'Kenneth Alamsyah', 'jobdescDone' => 1,
+            'ketupel' => 'Stella Rahardja', 'hod' => 'Kenneth Alamsyah', 'jobdescDone' => 1, 'limit' => 20000000,
             'divisions' => [
                 'Event' => ['Natasha Gozali', 'Olivia Gunadi', 'Samuel Budiman'],
                 'PDD Dokum' => ['Nathan Setiadi', 'Bella Wirawan'],
@@ -103,7 +103,7 @@ class DemoSeeder extends Seeder
         'Camjur' => [
             'status' => ProkerStatus::Usulan, 'type' => 'repeat', 'date' => '2027-05-15', 'location' => 'Villa Trawas, Mojokerto',
             'description' => 'Camp jurusan dua hari satu malam untuk mengakrabkan mahasiswa baru dengan pengurus dan dosen.',
-            'ketupel' => 'Bryan Santoso', 'hod' => 'Olivia Gunadi', 'jobdescDone' => 0,
+            'ketupel' => 'Bryan Santoso', 'hod' => 'Olivia Gunadi', 'jobdescDone' => 0, 'limit' => 20000000,
             'divisions' => [
                 'Event' => ['Jessica Lau', 'Michael Sutanto', 'Aldo Wongso'],
                 'PDD Dokum' => ['Cindy Hermawan', 'Jonathan Kurniawan'],
@@ -254,6 +254,7 @@ class DemoSeeder extends Seeder
             'description' => $data['description'],
             'starts_on' => $data['date'],
             'location' => $data['location'],
+            'budget_limit' => $data['limit'],
         ]);
 
         $assign = fn (string $person, string $role, ?int $division, ?int $reportsTo) => ProkerAssignment::create([

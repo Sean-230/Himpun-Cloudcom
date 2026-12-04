@@ -19,17 +19,23 @@ class PeriodReport
         $tasks = Task::whereIn('proker_id', $prokers->modelKeys())->pluck('status');
 
         return [
-            'prokers' => $prokers->map(fn (Proker $p) => [
-                'id' => $p->id,
-                'name' => $p->name,
-                'status' => $p->status,
-                'date' => $p->starts_on,
-                'ketupel' => ProkerAccess::ketupelName($p),
-                'committee' => $p->assignments->count(),
-                'jobdescs' => $p->jobdescs->count(),
-                'done' => $p->jobdescs->where('done', true)->count(),
-                'budget' => BudgetEntry::totals($p->budgetEntries),
-            ]),
+            'prokers' => $prokers->map(function (Proker $p) {
+                $totals = BudgetEntry::totals($p->budgetEntries);
+
+                return [
+                    'id' => $p->id,
+                    'name' => $p->name,
+                    'status' => $p->status,
+                    'date' => $p->starts_on,
+                    'ketupel' => ProkerAccess::ketupelName($p),
+                    'committee' => $p->assignments->count(),
+                    'jobdescs' => $p->jobdescs->count(),
+                    'done' => $p->jobdescs->where('done', true)->count(),
+                    'budget' => $totals,
+                    'limit' => $p->budget_limit,
+                    'over' => $p->budgetStatus($totals)['over'],
+                ];
+            }),
             'finished' => $prokers->where('status', ProkerStatus::Selesai)->count(),
             'members' => $term->memberships()->count(),
             'tasks' => $tasks->count(),

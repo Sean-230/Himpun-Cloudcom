@@ -22,7 +22,8 @@
     @forelse ($prokers as $proker)
         @php
             $isAssigned = $assigned->has($proker->id);
-            $showDetail = $isHod || $isDosen || $isAssigned;
+            // A finished proker is archived: its committee no longer reads the detail.
+            $showDetail = $isHod || $isDosen || ($isAssigned && $proker->status !== \App\Enums\ProkerStatus::Selesai);
             $canManage = $isHod || $managed->has($proker->id);
         @endphp
         <section class="rounded-xl border border-line p-5">

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProkerStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,6 +32,7 @@ class OprecVacancy extends Model
 
     public function acceptsApplications(): bool
     {
-        return $this->status === 'open' && (! $this->closes_at || $this->closes_at->isFuture());
+        // A finished proker takes no new people.
+        return $this->status === 'open' && (! $this->closes_at || $this->closes_at->isFuture()) && $this->proker->status !== ProkerStatus::Selesai;
     }
 }

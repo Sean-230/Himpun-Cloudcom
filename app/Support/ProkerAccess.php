@@ -11,10 +11,11 @@ use Illuminate\Support\Collection;
 
 class ProkerAccess
 {
-    /** Prokers where this person is HOD Proker: a per-proker committee role, not the Student Union HOD. */
+    /** Prokers where this person is HOD Proker: a per-proker committee role, not the Student Union HOD. A finished proker is an archive, so it is left out. */
     public static function hodProkerIds(array $me): Collection
     {
         return ProkerAssignment::where('role', ProkerAssignment::ROLE_HOD)
+            ->whereHas('proker', fn ($q) => $q->where('status', '!=', ProkerStatus::Selesai->value))
             ->whereHas('membership', fn ($q) => $q->where('user_id', $me['id']))
             ->pluck('proker_id');
     }
@@ -32,6 +33,11 @@ class ProkerAccess
     {
         if ($me['role'] === 'hod') {
             return true;
+        }
+
+        // A finished proker is an archive: only HOD touches it.
+        if ($proker->status === ProkerStatus::Selesai) {
+            return false;
         }
 
         // PJ bisa edit proker yang dipegang
@@ -56,16 +62,16 @@ class ProkerAccess
             ->exists();
     }
 
-    /** Only a Koordinator of this proker writes its budget; HOD approves it. */
+    /** Only a Koordinator of this proker writes its budget, while it is not finished; HOD approves it. */
     public static function canRecordBudget(array $me, Proker $proker): bool
     {
-        return $proker->assignments()
+        return $proker->status !== ProkerStatus::Selesai && $proker->assignments()
             ->where('role', ProkerAssignment::ROLE_KOORDINATOR)
             ->whereHas('membership', fn ($q) => $q->where('user_id', $me['id']))
             ->exists();
     }
 
-    /** Budgets are read by HOD, and by the proker's PJ, HOD Proker and Koordinators. */
+    /** Budgets are read by HOD, and by the PJ, HOD Proker and Koordinators of a proker that is not finished. */
     public static function canSeeBudget(array $me, Proker $proker): bool
     {
         return $me['role'] === 'hod' || self::budgetProkers($me)->whereKey($proker->id)->exists();
@@ -78,7 +84,7 @@ class ProkerAccess
             return Proker::whereHas('term', fn ($q) => $q->where('is_active', true));
         }
 
-        return Proker::whereHas('assignments', fn ($q) => $q
+        return Proker::where('status', '!=', ProkerStatus::Selesai->value)->whereHas('assignments', fn ($q) => $q
             ->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_HOD, ProkerAssignment::ROLE_KOORDINATOR])
             ->whereHas('membership', fn ($m) => $m->where('user_id', $me['id'])));
     }

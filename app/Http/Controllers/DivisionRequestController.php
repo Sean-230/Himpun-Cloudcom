@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProkerStatus;
 use App\Http\Requests\StoreDivisionRequest;
 use App\Http\Requests\UpdateDivisionRequestStatusRequest;
 use App\Models\Division;
@@ -63,6 +64,7 @@ class DivisionRequestController extends Controller
 
         $myCoordinatedProkers = ProkerAssignment::whereIn('membership_id', $activeMemberships)
             ->where('role', ProkerAssignment::ROLE_KOORDINATOR)
+            ->whereHas('proker', fn ($q) => $q->where('status', '!=', ProkerStatus::Selesai->value))
             ->with(['proker', 'prokerDivision'])
             ->get()
             ->groupBy('proker_id');
@@ -104,6 +106,7 @@ class DivisionRequestController extends Controller
             ->whereIn('membership_id', $activeMemberships)
             ->where('proker_division_id', $validated['from_proker_division_id'])
             ->where('role', ProkerAssignment::ROLE_KOORDINATOR)
+            ->whereHas('proker', fn ($q) => $q->where('status', '!=', ProkerStatus::Selesai->value))
             ->exists();
 
         if (! $isKoordinator) {
