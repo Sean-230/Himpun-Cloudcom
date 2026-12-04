@@ -15,7 +15,8 @@
 @endphp
 
 @section('content')
-<div x-data="prokerDetail(@js($proker), { canEdit: @js($canEdit), canMeet: @js($canMeet), members: @js($members) })">
+@include('realtime')
+<div @if ($canEdit || $canMeet) data-realtime-ask @endif x-data="prokerDetail(@js($proker), { canEdit: @js($canEdit), canMeet: @js($canMeet), members: @js($members) })">
     <a href="{{ route('proker.index') }}" class="text-[13px] text-muted hover:text-ink">← Proker</a>
     <div class="flex items-start justify-between gap-3">
         <h1 class="mt-1 text-[22px] font-semibold leading-tight">{{ $proker->name }}</h1>

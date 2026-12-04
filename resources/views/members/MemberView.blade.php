@@ -2,6 +2,7 @@
 @section('title', 'Anggota — Himpun')
 
 @section('content')
+@include('realtime')
 <div class="flex flex-col gap-6">
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>

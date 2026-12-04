@@ -28,6 +28,7 @@
 @endphp
 
 @section('content')
+@include('realtime')
 <div x-data="{
     tab: 'semua',
     showModal: @js($canCreate && $errors->hasAny($createFields)),

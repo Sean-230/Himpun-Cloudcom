@@ -23,6 +23,7 @@
 @endphp
 
 @section('content')
+@include('realtime')
 <div class="flex flex-col gap-6">
     <div>
         <a href="{{ route('dosen.index') }}" class="text-[13px] text-muted hover:text-ink">← Periode</a>

@@ -2,6 +2,7 @@
 @section('title', 'Daftar Mahasiswa — Dosen Pembina — Himpun')
 
 @section('content')
+@include('realtime')
 <div class="flex flex-col gap-6">
 
     <div>

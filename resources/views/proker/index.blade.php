@@ -40,6 +40,7 @@
 @endphp
 
 @section('content')
+@include('realtime')
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>
         <h1 class="text-[22px] font-semibold leading-tight">{{ $title }}</h1>

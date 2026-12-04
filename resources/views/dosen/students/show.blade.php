@@ -2,6 +2,7 @@
 @section('title', $user->name.' — Daftar Mahasiswa — Himpun')
 
 @section('content')
+@include('realtime')
 <div class="flex flex-col gap-6">
 
     <div>

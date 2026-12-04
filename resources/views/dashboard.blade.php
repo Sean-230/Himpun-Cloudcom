@@ -7,6 +7,7 @@
 @endphp
 
 @section('content')
+@include('realtime')
 <div x-data="{ tab: 'semua', open: null }">
 <div class="flex flex-wrap items-end justify-between gap-3">
     <div>

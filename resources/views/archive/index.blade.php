@@ -54,7 +54,7 @@
                 </form>
             </div>
             @if (session('ai_term') === $term->id && session('ai_summary'))
-                <p class="mt-3 whitespace-pre-line" role="status">{{ session('ai_summary') }}</p>
+                <p data-realtime-ask class="mt-3 whitespace-pre-line" role="status">{{ session('ai_summary') }}</p>
                 <p class="mt-2 text-[13px] text-muted">Ditulis AI, periksa sebelum dipakai.</p>
             @elseif (session('ai_term') === $term->id && session('ai_error'))
                 <p class="mt-3 text-bad" role="alert">{{ session('ai_error') }}</p>

@@ -2,6 +2,7 @@
 @section('title', 'Divisi & Jobdesc — Himpun')
 
 @section('content')
+@include('realtime')
 <div x-data="{
     showNewDivision: false,
     showNewJobdesc: false,

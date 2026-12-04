@@ -1,4 +1,4 @@
-// Reloads the page when Himpun's data changes (see realtime/server.js). If someone is typing, it asks instead.
+// Reloads the page when Himpun's data changes (see realtime/server.js). If that could lose something, it asks instead.
 (() => {
   let typed = false
   let timer
@@ -19,7 +19,10 @@
 
   const update = () => {
     const field = document.activeElement?.matches('input, textarea, select')
-    if (typed || field) ask()
+    // An open popup, or text and edits that a reload would throw away.
+    const popup = [...document.querySelectorAll('.fixed.inset-0')].some((el) => getComputedStyle(el).display !== 'none')
+    const keep = document.querySelector('[data-realtime-ask]')
+    if (typed || field || popup || keep) ask()
     else location.reload()
   }
 

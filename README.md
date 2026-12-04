@@ -259,7 +259,7 @@ This is everything the app does today. In this section **HOD** means the Student
 | **Dosen Pembina** (`/dosen`) | Periods, divisions, titles, students, password reset, and each student's history. | Dosen Pembina |
 | **Proker** (`/proker`) | Committee, divisions, jobdescs with deadlines, and weekly meetings. | HOD sees all; others see prokers they are in |
 | **Create & edit proker** (`/proker/baru`) | Create a proker, change its name, date and place, and choose the PJ and HOD Proker. | HOD |
-| **Committee members** (on the proker page) | Choose the Koordinator and members of each division. | HOD, and the PJ of a running proker |
+| **Committee members** (on the proker page) | Choose the Koordinator and members of each division. | HOD |
 | **Division requests** (`/request-divisi`) | One division asks another for help and follows the status. | Koordinators send and answer |
 | **To-do** (`/todo`) | A to-do list per proker division, with due dates. | Koordinator, HOD Proker and HOD write; members read |
 | **Timeline** (`/timeline`) | Agenda of every proker. Details are only for its committee, HOD and Dosen. | Everyone reads; HOD and HOD Proker write |
@@ -268,7 +268,7 @@ This is everything the app does today. In this section **HOD** means the Student
 | **Internship** (`/internship`) | Interns, mentors, scores and status. A passed intern becomes a member. The program name can be changed. | HOD |
 | **Berkas** (`/berkas`) | Results of the current and earlier periods, and files per proker. | HOD |
 | **AI** (proker page and Berkas) | Advice, evaluation and period summary. | HOD, see [AI](#ai) |
-| **Realtime** (`realtime/`) | Open pages reload when data changes. | Everyone, when the relay runs |
+| **Realtime** (`realtime/`) | Open pages reload when data changes, or ask first if a reload could lose something. | Everyone, when the relay runs |
 
 ### Budget
 
@@ -326,7 +326,7 @@ A proker with status *Selesai* becomes an archive:
 | **HOD Proker** (committee role) | 🟢 One per proker; manages its meetings, timeline, to-dos and Oprec, reads its budget | Sean |
 | **Berkas** (`/berkas`) | 🟢 HOD: figures and AI summary per period, proker files (stored on the server that received them) | Sean |
 | **Edit proker** (PJ, HOD Proker, name, date, place) | 🟢 HOD; finished prokers are an archive: full page for HOD, a short read-only page for their committee | Sean |
-| **Realtime updates** (`realtime/server.js`) | 🟡 Supabase Realtime to the browser over SSE; pages reload on changes. Tested with a stand-in, not yet against Supabase or on the server | Sean |
+| **Realtime updates** (`realtime/server.js`) | 🟡 Supabase Realtime to the browser over SSE; every signed-in page except the create-proker form reloads on changes, or asks first if a reload could lose something. The relay connects to Supabase; a live change between two accounts and the server are not tested yet | Sean |
 | **Internship** (`/internship`, name can be changed, e.g. Pulse) | 🟢 HOD manages interns, mentors, score and status. No attendance yet | Sean |
 | **Approvals & task assignees** | ⚪ Tables exist, features not assigned yet | – |
 
