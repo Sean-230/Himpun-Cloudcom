@@ -270,6 +270,7 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **To-do** (`/todo`) | 🟢 Per proker division, with a due date; Koordinator keeps the list, HOD and HOD Proker add to it, members read | Sean |
 | **Member dashboard** (`/dashboard`, Koordinator & Anggota) | 🟢 Division request tickets, meetings, to-dos, prokers and upcoming timeline | Sean |
 | **HOD Proker** (committee role) | 🟢 One per proker; manages its meetings, timeline, to-dos and Oprec, reads its budget | Sean |
+| **Realtime updates** (`realtime/server.js`) | 🟡 Supabase Realtime to the browser over SSE; pages reload on changes. Tested with a stand-in, not yet against Supabase or on the server | Sean |
 | **Internship** (`/internship`, name can be changed, e.g. Pulse) | 🟢 HOD manages interns, mentors, score and status. No attendance yet | Sean |
 | **Approvals, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
 

@@ -10,6 +10,7 @@
 @endphp
 
 @section('content')
+@include('realtime')
 <div class="flex flex-col gap-6">
     <div>
         <h1 class="text-[22px] font-semibold leading-tight">Timeline</h1>

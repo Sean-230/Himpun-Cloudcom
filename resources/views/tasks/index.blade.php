@@ -4,6 +4,7 @@
 @php use App\Models\Task; @endphp
 
 @section('content')
+@include('realtime')
 <div class="flex flex-col gap-6">
     <div>
         <h1 class="text-[22px] font-semibold leading-tight">To-do</h1>
