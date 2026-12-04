@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 
-/** Proker budgets. The proker's Koordinators write, HOD approves or rejects, Ketupel and HOD Proker read. */
+/** Proker budgets. The proker's Koordinators write, HOD approves or rejects, PJ and HOD Proker read. */
 class BudgetController extends Controller
 {
     public function index()

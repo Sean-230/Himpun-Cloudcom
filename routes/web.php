@@ -27,3 +27,4 @@ require __DIR__.'/budget.php';
 require __DIR__.'/programs.php';
 require __DIR__.'/timeline.php';
 require __DIR__.'/tasks.php';
+require __DIR__.'/archive.php';

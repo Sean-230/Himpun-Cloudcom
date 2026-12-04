@@ -27,8 +27,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Presentation data. DESTRUCTIVE: deletes every proker of SU IMT's active period (with everything
- * hanging off it) and writes four demo prokers. Members, passwords and other periods are not touched.
+ * Presentation data. Only adds: an active-period proker with the same name is left alone, nothing is deleted.
  * Run on purpose only: php artisan db:seed --class=DemoSeeder
  */
 class DemoSeeder extends Seeder
@@ -220,9 +219,9 @@ class DemoSeeder extends Seeder
             return;
         }
 
-        DB::transaction(function () use ($org, $term) {
-            $this->deleteProkers($org, $term);
+        $this->call(DemoArchiveSeeder::class);
 
+        DB::transaction(function () use ($org, $term) {
             $members = Membership::where(['organisation_id' => $org->id, 'term_id' => $term->id, 'status' => 'active'])
                 ->with(['user', 'jobdesc'])->get()
                 ->filter(fn ($m) => $m->user && ! $m->user->trashed())
@@ -230,6 +229,12 @@ class DemoSeeder extends Seeder
             $hod = $members->first(fn ($m) => $m->jobdesc?->level === 'hod')?->user_id;
 
             foreach (self::PROKERS as $name => $data) {
+                if (Proker::where('term_id', $term->id)->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->exists()) {
+                    $this->command?->warn("{$name} already exists in this period; skipped.");
+
+                    continue;
+                }
+
                 $this->seedProker($org, $term, $name, $data, $members, $hod);
             }
 
@@ -237,29 +242,12 @@ class DemoSeeder extends Seeder
         });
     }
 
-    private function deleteProkers(Organisation $org, Term $term): void
-    {
-        $ids = Proker::where(['organisation_id' => $org->id, 'term_id' => $term->id])->pluck('id');
-
-        // approvals is polymorphic (no foreign key); everything else cascades from prokers.
-        $approvables = [
-            Proker::class => $ids,
-            BudgetEntry::class => BudgetEntry::whereIn('proker_id', $ids)->pluck('id'),
-            Task::class => Task::whereIn('proker_id', $ids)->pluck('id'),
-            'App\\Models\\Document' => DB::table('documents')->whereIn('proker_id', $ids)->pluck('id'),
-        ];
-        foreach ($approvables as $type => $keys) {
-            DB::table('approvals')->where('approvable_type', $type)->whereIn('approvable_id', $keys)->delete();
-        }
-
-        Proker::whereKey($ids)->delete();
-    }
-
     private function seedProker(Organisation $org, Term $term, string $name, array $data, Collection $members, ?int $hod): void
     {
         $proker = Proker::create([
             'organisation_id' => $org->id,
             'term_id' => $term->id,
+            'previous_proker_id' => $data['type'] === 'repeat' ? Proker::where('organisation_id', $org->id)->where('name', $name)->whereHas('term', fn ($q) => $q->where('name', '2024/2025'))->value('id') : null,
             'name' => $name,
             'type' => $data['type'],
             'status' => $data['status'],
@@ -326,6 +314,8 @@ class DemoSeeder extends Seeder
                 ]);
             }
         }
+
+        $proker->relinkReports();
 
         ProkerMeeting::create(['proker_id' => $proker->id, 'scope' => ProkerMeeting::SCOPE_PLENO, 'weekday' => 4, 'starts_at' => '19:00', 'place' => 'Zoom']);
         ProkerMeeting::create(['proker_id' => $proker->id, 'scope' => ProkerMeeting::SCOPE_KOOR, 'weekday' => 1, 'starts_at' => '18:30', 'place' => 'Ruang Himpunan']);

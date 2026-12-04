@@ -13,6 +13,7 @@ use App\Models\ProkerDivisionJobdesc;
 use App\Models\Term;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -74,6 +75,20 @@ class ProkerWriteController extends Controller
         ]);
     }
 
+    /** Rename a proker or correct its date and place. Past dates are allowed here: a finished proker keeps its own. */
+    public function update(Request $request, Proker $proker): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'starts_on' => ['required', 'date'],
+            'location' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $proker->update($data);
+
+        return back()->with('success', 'Data proker diperbarui.');
+    }
+
     public function store(StoreProkerRequest $request): RedirectResponse|JsonResponse
     {
         $validated = $request->validated();
@@ -96,9 +111,8 @@ class ProkerWriteController extends Controller
                 'location' => filled($validated['location'] ?? null) ? trim((string) $validated['location']) : null,
             ]);
 
-            $ketupelAssignment = null;
             if ($hasKetupel) {
-                $ketupelAssignment = ProkerAssignment::create([
+                ProkerAssignment::create([
                     'proker_id' => $proker->id,
                     'membership_id' => (int) $validated['ketupel_membership_id'],
                     'role' => ProkerAssignment::ROLE_KETUPEL,
@@ -110,7 +124,6 @@ class ProkerWriteController extends Controller
                     'proker_id' => $proker->id,
                     'membership_id' => (int) $validated['hod_membership_id'],
                     'role' => ProkerAssignment::ROLE_HOD,
-                    'reports_to_id' => $ketupelAssignment?->id,
                 ]);
             }
 
@@ -121,16 +134,13 @@ class ProkerWriteController extends Controller
                     'name' => trim((string) $divData['name']),
                 ]);
 
-                $firstKoorAssignment = null;
                 foreach ($divData['koor'] ?? [] as $koorMembershipId) {
-                    $koorAssignment = ProkerAssignment::create([
+                    ProkerAssignment::create([
                         'proker_id' => $proker->id,
                         'membership_id' => (int) $koorMembershipId,
                         'proker_division_id' => $prokerDivision->id,
                         'role' => ProkerAssignment::ROLE_KOORDINATOR,
-                        'reports_to_id' => $ketupelAssignment?->id,
                     ]);
-                    $firstKoorAssignment ??= $koorAssignment;
                 }
 
                 foreach ($divData['anggota'] ?? [] as $memberMembershipId) {
@@ -139,7 +149,6 @@ class ProkerWriteController extends Controller
                         'membership_id' => (int) $memberMembershipId,
                         'proker_division_id' => $prokerDivision->id,
                         'role' => ProkerAssignment::ROLE_MEMBER,
-                        'reports_to_id' => $firstKoorAssignment?->id ?? $ketupelAssignment?->id,
                     ]);
                 }
 
@@ -152,6 +161,8 @@ class ProkerWriteController extends Controller
                     ]);
                 }
             }
+
+            $proker->relinkReports();
 
             return $proker;
         });

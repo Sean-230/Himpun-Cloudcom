@@ -20,7 +20,7 @@ class DashboardController extends Controller
     private const BULAN = [1 => 'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
     private const KODE = [
-        ProkerAssignment::ROLE_KETUPEL => 'K',
+        ProkerAssignment::ROLE_KETUPEL => 'PJ',
         ProkerAssignment::ROLE_HOD => 'H',
         ProkerAssignment::ROLE_KOORDINATOR => 'Ko',
         ProkerAssignment::ROLE_MEMBER => 'A',

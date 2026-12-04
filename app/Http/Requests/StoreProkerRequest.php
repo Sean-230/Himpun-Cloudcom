@@ -92,7 +92,7 @@ class StoreProkerRequest extends FormRequest
                     $rolesByMember[$id][] = $label;
                 };
 
-                $addRole($ketupelId, 'Ketupel');
+                $addRole($ketupelId, 'PJ');
                 $addRole($this->filled('hod_membership_id') ? (int) $this->input('hod_membership_id') : null, 'HOD Proker');
 
                 foreach ($divisions as $div) {
@@ -112,7 +112,7 @@ class StoreProkerRequest extends FormRequest
                     }
 
                     $field = match (true) {
-                        in_array('Ketupel', $roles, true) => 'ketupel_membership_id',
+                        in_array('PJ', $roles, true) => 'ketupel_membership_id',
                         in_array('HOD Proker', $roles, true) => 'hod_membership_id',
                         default => 'people',
                     };

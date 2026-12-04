@@ -25,7 +25,7 @@
     <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-muted">
         <span class="rounded-full px-2 py-0.5 text-[13px] {{ $proker->status->pillClass() }}">{{ $proker->status->label() }}</span>
         <span>{{ $proker->type }}</span>
-        <span>· {{ ProkerAccess::ketupelName($proker) ? 'Ketupel: '.ProkerAccess::ketupelName($proker) : 'Ketupel belum ditunjuk' }}</span>
+        <span>· {{ ProkerAccess::ketupelName($proker) ? 'PJ: '.ProkerAccess::ketupelName($proker) : 'PJ belum ditunjuk' }}</span>
         <span>· {{ ProkerAccess::hodName($proker) ? 'HOD Proker: '.ProkerAccess::hodName($proker) : 'HOD Proker belum ditunjuk' }}</span>
     </p>
     <div class="mt-3"><x-flash /></div>
@@ -35,7 +35,7 @@
             <dt class="text-muted">Hari-H</dt>
             <dd class="mt-1 text-[28px] font-normal leading-none tabular-nums"
                 x-text="daysLeft > 0 ? daysLeft + ' hari' : daysLeft === 0 ? 'Hari ini' : 'Selesai'"></dd>
-            <p class="mt-2 text-[13px] text-muted" x-text="fmtLong(proker.starts_on) + ' · ' + proker.location"></p>
+            <p class="mt-2 text-[13px] text-muted" x-text="fmtLong(proker.starts_on) + ' · ' + (proker.location || 'Lokasi belum diisi')"></p>
         </div>
         <div class="bg-white p-4">
             <dt class="text-muted">Jobdesc selesai</dt>
@@ -57,7 +57,7 @@
     @if (filled(config('services.gemini.key')))
         <section class="mt-6 rounded-xl border border-line p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-base font-semibold">Ringkasan AI</h2>
+                <h2 class="text-base font-semibold">{{ $proker->status === \App\Enums\ProkerStatus::Selesai ? 'Rangkuman dan evaluasi AI' : 'Ringkasan AI' }}</h2>
                 <form method="POST" action="{{ route('proker.summary', $proker) }}" x-data="{ busy: false }" @submit="busy = true">
                     @csrf
                     <button type="submit" :disabled="busy" class="h-8 rounded-lg px-3 text-[13px] font-medium ring-1 ring-line hover:bg-black/5 disabled:opacity-50" x-text="busy ? 'Menyusun…' : 'Buat ringkasan'">Buat ringkasan</button>
@@ -69,7 +69,7 @@
             @elseif (session('ai_error'))
                 <p class="mt-3 text-bad" role="alert">{{ session('ai_error') }}</p>
             @else
-                <p class="mt-2 text-[13px] text-muted">Nama proker, divisi, jobdesc dan tenggat dikirim ke Google (Gemini). Nama anggota tidak dikirim.</p>
+                <p class="mt-2 text-[13px] text-muted">Nama proker, divisi, jobdesc, tenggat, jumlah to-do dan panitia, serta total anggaran (kalau kamu boleh melihatnya) dikirim ke Google (Gemini). Nama anggota tidak dikirim.</p>
             @endif
         </section>
     @endif
@@ -114,21 +114,48 @@
             @endif
 
             @if ($canEdit)
-                <form method="POST" action="{{ route('proker.hod.update', $proker->id) }}" class="flex flex-wrap items-end gap-2 rounded-xl border border-line p-5">
-                    @csrf
-                    @method('PUT')
-                    <label class="min-w-0 flex-1">
-                        <span class="block text-base font-semibold">HOD Proker</span>
-                        <span class="block text-[13px] text-muted">Mengatur rapat, timeline, to-do, dan oprec proker ini.</span>
-                        <select name="membership_id" class="field mt-2">
-                            <option value="">Belum ditunjuk</option>
-                            @foreach ($hodCandidates as $m)
-                                <option value="{{ $m->id }}" @selected($proker->assignments->firstWhere('role', \App\Models\ProkerAssignment::ROLE_HOD)?->membership_id === $m->id)>{{ $m->user->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                    <button type="submit" class="h-9 rounded-[10px] px-4 font-medium ring-1 ring-line hover:bg-black/5">Simpan HOD Proker</button>
-                </form>
+                <section class="rounded-xl border border-line p-5">
+                    <h2 class="text-base font-semibold">Pimpinan proker</h2>
+                    <p class="mt-0.5 text-[13px] text-muted">Urutan: PJ → HOD → Koordinator → Anggota. Satu orang, satu peran.</p>
+                    <div class="mt-4 grid gap-4">
+                        @foreach ([
+                            ['PJ', 'Penanggung jawab utama proker.', route('proker.ketupel.update', $proker->id), $ketupelCandidates, \App\Models\ProkerAssignment::ROLE_KETUPEL],
+                            ['HOD Proker', 'Mengatur rapat, timeline, to-do, dan oprec.', route('proker.hod.update', $proker->id), $hodCandidates, \App\Models\ProkerAssignment::ROLE_HOD],
+                        ] as [$label, $hint, $action, $candidates, $leadRole])
+                            <form method="POST" action="{{ $action }}">
+                                @csrf
+                                @method('PUT')
+                                <label class="block font-medium" for="lead-{{ $leadRole }}">{{ $label }}</label>
+                                <p class="text-[13px] text-muted">{{ $hint }}</p>
+                                <div class="mt-2 flex gap-2">
+                                    <select id="lead-{{ $leadRole }}" name="membership_id" class="field min-w-0 flex-1">
+                                        <option value="">Belum ditunjuk</option>
+                                        @foreach ($candidates as $m)
+                                            <option value="{{ $m->id }}" @selected($proker->assignments->firstWhere('role', $leadRole)?->membership_id === $m->id)>{{ $m->user->name }}</option>
+                                        @endforeach
+                                    </select>
+                                    <button type="submit" class="h-10 shrink-0 rounded-[10px] bg-accent px-4 font-medium text-white" aria-label="Simpan {{ $label }}">Simpan</button>
+                                </div>
+                            </form>
+                        @endforeach
+                    </div>
+                    <p class="mt-3 text-[13px] text-muted">Koordinator dan anggota diatur di kartu tiap divisi di bawah.</p>
+                </section>
+
+                <details class="rounded-xl border border-line p-5" @if ($errors->hasAny(['name', 'starts_on', 'location'])) open @endif>
+                    <summary class="cursor-pointer text-base font-semibold">Ubah nama, tanggal, dan lokasi</summary>
+                    <form method="POST" action="{{ route('proker.update', $proker->id) }}" class="mt-4 grid gap-3 sm:grid-cols-2">
+                        @csrf
+                        @method('PATCH')
+                        <label class="sm:col-span-2"><span class="mb-1.5 block font-medium">Nama proker</span>
+                            <input name="name" required maxlength="100" value="{{ old('name', $proker->name) }}" class="field"></label>
+                        <label><span class="mb-1.5 block font-medium">Hari-H</span>
+                            <input type="date" name="starts_on" required value="{{ old('starts_on', $proker->starts_on?->format('Y-m-d')) }}" class="field"></label>
+                        <label><span class="mb-1.5 block font-medium">Lokasi</span>
+                            <input name="location" maxlength="120" value="{{ old('location', $proker->location) }}" class="field"></label>
+                        <div class="text-right sm:col-span-2"><button type="submit" class="h-9 rounded-[10px] bg-accent px-4 font-medium text-white">Simpan proker</button></div>
+                    </form>
+                </details>
             @endif
 
             @if (in_array($proker->status, [\App\Enums\ProkerStatus::PembentukanPanitia, \App\Enums\ProkerStatus::Berjalan], true))

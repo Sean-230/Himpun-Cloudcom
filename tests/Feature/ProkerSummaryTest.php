@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ProkerStatus;
+use App\Models\BudgetEntry;
 use App\Models\Proker;
 use App\Models\User;
 use Database\Seeders\OrganisationSeeder;
@@ -71,6 +73,25 @@ class ProkerSummaryTest extends TestCase
                 && ! str_contains($body, $member->name)
                 && ! str_contains($body, $member->email);
         });
+    }
+
+    public function test_a_finished_proker_is_evaluated_and_budget_follows_access(): void
+    {
+        $this->fakeReply();
+        $this->proker->update(['status' => ProkerStatus::Selesai]);
+        BudgetEntry::create(['proker_id' => $this->proker->id, 'kind' => 'actual', 'type' => 'expense', 'category' => 'Venue', 'amount' => 7654321, 'status' => 'approved']);
+        $sent = fn (bool $budget) => Http::assertSent(fn ($r) => str_contains($r['systemInstruction']['parts'][0]['text'], 'mengevaluasi')
+            && str_contains($r['contents'][0]['parts'][0]['text'], 'To-do selesai') && str_contains($r['contents'][0]['parts'][0]['text'], '7654321') === $budget);
+
+        $this->summarise()->assertSessionHas('ai_summary');
+        $sent(true);
+        $this->get('/proker')->assertSee('Proker selesai')->assertSee('Techfest UC 2026');
+
+        // A plain member may not read the budget, so it is not sent for them either.
+        $member = User::where('name', 'Timothy Lee')->firstOrFail();
+        $this->actingAs($member)->post('/proker/'.$this->proker->id.'/ringkasan')->assertSessionHas('ai_summary');
+        $sent(false);
+        $this->get('/proker')->assertDontSee('Proker selesai');
     }
 
     public function test_refusal_and_api_errors_show_a_message(): void

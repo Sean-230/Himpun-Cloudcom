@@ -14,7 +14,7 @@ class BudgetTest extends TestCase
 {
     use RefreshDatabase;
 
-    // Techfest: Clarissa Tan is HOD, Rafael is Ketupel, Felicia coordinates Event, Timothy is a member.
+    // Techfest: Clarissa Tan is HOD, Rafael is PJ, Felicia coordinates Event, Timothy is a member.
     private Proker $proker;
 
     protected function setUp(): void

@@ -44,7 +44,7 @@ class SeedDataTest extends TestCase
         $names = $this->names();
 
         foreach ($this->prokers() as $p) {
-            // One person, one role per proker: Ketupel, or a single koordinator/anggota slot.
+            // One person, one role per proker: PJ, or a single koordinator/anggota slot.
             $everyone = array_filter([$p['ketupel']]);
             foreach ($p['divisions'] as $d) {
                 $everyone = [...$everyone, ...$d['koor'], ...$d['anggota']];

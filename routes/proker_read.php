@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\ProkerStatus;
 use App\Http\Controllers\ProkerAssignmentController;
 use App\Http\Controllers\ProkerDetailController;
 use App\Http\Controllers\ProkerStatusController;
@@ -7,6 +8,7 @@ use App\Models\Membership;
 use App\Models\Organisation;
 use App\Models\Proker;
 use App\Models\ProkerAssignment;
+use App\Models\Term;
 use App\Support\Access;
 use App\Support\ProkerAccess;
 use Illuminate\Support\Facades\Route;
@@ -16,7 +18,14 @@ Route::middleware(['auth'])->group(function () {
         $me = Access::me();
         $prokers = ProkerAccess::listFor($me);
 
-        return view('proker.index', compact('prokers', 'me'));
+        // Finished prokers of every period, for the Student Union HOD.
+        $finished = $me['role'] === 'hod'
+            ? Proker::with('term')->withCount('assignments')
+                ->whereHas('term', fn ($q) => $q->whereIn('organisation_id', Term::where('is_active', true)->select('organisation_id')))
+                ->where('status', ProkerStatus::Selesai)->orderByDesc('starts_on')->get()
+            : collect();
+
+        return view('proker.index', compact('prokers', 'finished', 'me'));
     })->name('proker.index');
 
     Route::get('/proker/{id}', function (int $id) {
@@ -32,7 +41,7 @@ Route::middleware(['auth'])->group(function () {
         abort_unless(ProkerAccess::canSee($me, $proker), 403);
 
         $members = Membership::with('user')
-            ->where('status', 'active')
+            ->where('organisation_id', $proker->organisation_id)->where('term_id', $proker->term_id)->where('status', 'active')
             ->get()
             ->map(fn ($m) => ['id' => $m->id, 'name' => $m->user->name])
             ->values();
@@ -46,6 +55,13 @@ Route::middleware(['auth'])->group(function () {
                 ? Membership::with('user')
                     ->where('organisation_id', $proker->organisation_id)->where('term_id', $proker->term_id)->where('status', 'active')
                     ->whereNotIn('id', $proker->assignments->where('role', '!=', ProkerAssignment::ROLE_HOD)->pluck('membership_id'))
+                    ->get()->sortBy(fn ($m) => $m->user->name)
+                : collect(),
+            // Likewise for PJ.
+            'ketupelCandidates' => Access::is('hod')
+                ? Membership::with('user')
+                    ->where('organisation_id', $proker->organisation_id)->where('term_id', $proker->term_id)->where('status', 'active')
+                    ->whereNotIn('id', $proker->assignments->where('role', '!=', ProkerAssignment::ROLE_KETUPEL)->pluck('membership_id'))
                     ->get()->sortBy(fn ($m) => $m->user->name)
                 : collect(),
             'me' => $me,
@@ -63,6 +79,7 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/proker/{proker}/jobdesc/{jobdesc}', [ProkerDetailController::class, 'toggleJobdesc'])->name('proker.jobdesc.toggle');
         Route::post('/proker/{proker}/division/{division}/jobdesc', [ProkerDetailController::class, 'storeJobdesc'])->name('proker.jobdesc.store');
         Route::delete('/proker/{proker}/jobdesc/{jobdesc}', [ProkerDetailController::class, 'destroyJobdesc'])->name('proker.jobdesc.destroy');
+        Route::put('/proker/{proker}/ketupel', [ProkerAssignmentController::class, 'setKetupel'])->name('proker.ketupel.update');
         Route::put('/proker/{proker}/hod', [ProkerAssignmentController::class, 'setHod'])->name('proker.hod.update');
         Route::patch('/proker/{proker}/status', [ProkerStatusController::class, 'update'])->name('proker.status.update');
     });

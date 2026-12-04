@@ -270,6 +270,8 @@ Himpun is built by three people. After BB's first milestone merged (`7ed1137`), 
 | **To-do** (`/todo`) | 🟢 Per proker division, with a due date; Koordinator keeps the list, HOD and HOD Proker add to it, members read | Sean |
 | **Member dashboard** (`/dashboard`, Koordinator & Anggota) | 🟢 Division request tickets, meetings, to-dos, prokers and upcoming timeline | Sean |
 | **HOD Proker** (committee role) | 🟢 One per proker; manages its meetings, timeline, to-dos and Oprec, reads its budget | Sean |
+| **Berkas** (`/berkas`) | 🟢 HOD: figures and AI summary per period, proker files (stored on the server that received them) | Sean |
+| **Edit proker** (PJ, HOD Proker, name, date, place) | 🟢 HOD; finished prokers are listed and get an AI evaluation | Sean |
 | **Realtime updates** (`realtime/server.js`) | 🟡 Supabase Realtime to the browser over SSE; pages reload on changes. Tested with a stand-in, not yet against Supabase or on the server | Sean |
 | **Internship** (`/internship`, name can be changed, e.g. Pulse) | 🟢 HOD manages interns, mentors, score and status. No attendance yet | Sean |
 | **Approvals, Documents & Tasks** | ⚪ Schema migrated, features not assigned yet | – |
@@ -339,7 +341,7 @@ erDiagram
 | **`timeline_items`** | `id`, `proker_id`, `title`, `starts_on`, `ends_on`?, `detail`? | ✅ `TimelineItem` | **Sean** *(Timeline)* |
 | **`task_assignees`** | `task_id` (FK), `proker_assignment_id` (FK) · `PRIMARY(task_id, proker_assignment_id)` | ⚪ Pivot table | Unassigned *(Tasks)* |
 | **`approvals`** | `id`, `approvable` (morphs), `step`, `required_role`, `status`, `acted_by`?, `acted_at`, `note` | ⚪ No model yet | Unassigned *(Approvals)* |
-| **`documents`** | `id`, `proker_id`, `type` (`proposal`/`lpj`/`other`), `title`, `path`, `status`, `uploaded_by` | ⚪ No model yet | Unassigned *(Documents)* |
+| **`documents`** | `id`, `proker_id`, `type` (`proposal`/`lpj`/`other`), `title`, `path`, `status`, `uploaded_by` | 🟢 `Document` | Sean |
 | **`division_requests`** | `id`, `proker_id`, `from_proker_division_id`, `to_proker_division_id`, `from_user_id`, `to_user_id`, `title` (150), `note`, `due_on`, `status` (`Menunggu`/`Diproses`/`Selesai`/`Ditolak`) | ✅ `DivisionRequest` | **Dzacky** (3.1–3.3) |
 
 > **Laravel system tables (already migrated):** `password_reset_tokens`, `sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations`.

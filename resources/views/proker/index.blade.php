@@ -96,4 +96,31 @@
         </table>
     </div>
 @endif
+
+@if ($finished->isNotEmpty())
+    <h2 class="mt-8 text-base font-semibold">Proker selesai · {{ $finished->count() }}</h2>
+    <p class="mt-0.5 text-[13px] text-muted">Buka proker untuk membuat rangkuman dan evaluasi AI.</p>
+    <div class="mt-3 overflow-x-auto rounded-xl border border-line">
+        <table class="w-full min-w-[640px] text-left">
+            <thead class="text-[13px] text-muted">
+                <tr>
+                    <th class="px-5 py-3 font-normal">Proker</th>
+                    <th class="py-3 pr-4 font-normal">Periode</th>
+                    <th class="py-3 pr-4 font-normal">Hari-H</th>
+                    <th class="py-3 pr-4 font-normal">Panitia</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach ($finished as $p)
+                    <tr class="border-t border-line">
+                        <td class="px-5 py-4"><a href="{{ route('proker.show', $p->id) }}" class="font-medium hover:underline">{{ $p->name }}</a></td>
+                        <td class="py-4 pr-4">{{ $p->term->name }}</td>
+                        <td class="whitespace-nowrap py-4 pr-4 tabular-nums">{{ $tgl($p->starts_on) }}</td>
+                        <td class="py-4 pr-4">{{ $p->assignments_count }} orang</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </div>
+@endif
 @endsection

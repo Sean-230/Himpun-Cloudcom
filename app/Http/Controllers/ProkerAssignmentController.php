@@ -64,6 +64,17 @@ class ProkerAssignmentController extends Controller
     /** Appoint, replace or clear the proker's HOD Proker. Student Union HOD only (route middleware). */
     public function setHod(Request $request, Proker $proker): RedirectResponse
     {
+        return $this->setLead($request, $proker, ProkerAssignment::ROLE_HOD, 'HOD Proker');
+    }
+
+    /** The same for the PJ, stored as 'ketupel'. */
+    public function setKetupel(Request $request, Proker $proker): RedirectResponse
+    {
+        return $this->setLead($request, $proker, ProkerAssignment::ROLE_KETUPEL, 'PJ');
+    }
+
+    private function setLead(Request $request, Proker $proker, string $role, string $label): RedirectResponse
+    {
         $id = $request->validate([
             'membership_id' => ['nullable', 'integer', Rule::exists('memberships', 'id')
                 ->where('organisation_id', $proker->organisation_id)
@@ -71,44 +82,40 @@ class ProkerAssignmentController extends Controller
                 ->where('status', 'active')],
         ])['membership_id'] ?? null;
 
-        if ($id && $proker->assignments()->where('membership_id', $id)->where('role', '!=', ProkerAssignment::ROLE_HOD)->exists()) {
+        if ($id && $proker->assignments()->where('membership_id', $id)->where('role', '!=', $role)->exists()) {
             throw ValidationException::withMessages(['membership_id' => 'Orang ini sudah punya peran lain di proker ini.']);
         }
 
-        DB::transaction(function () use ($proker, $id) {
-            $proker->assignments()->where('role', ProkerAssignment::ROLE_HOD)->delete();
+        DB::transaction(function () use ($proker, $role, $id) {
+            // Everyone else keeps their row; only this role changes hands.
+            $proker->assignments()->where('role', $role)->where('membership_id', '!=', $id ?? 0)->delete();
 
             if ($id) {
-                ProkerAssignment::create([
-                    'proker_id' => $proker->id,
-                    'membership_id' => $id,
-                    'role' => ProkerAssignment::ROLE_HOD,
-                    'reports_to_id' => $proker->assignments()->where('role', ProkerAssignment::ROLE_KETUPEL)->value('id'),
-                ]);
+                ProkerAssignment::firstOrCreate(['proker_id' => $proker->id, 'membership_id' => $id], ['role' => $role]);
             }
+            $proker->relinkReports();
         });
 
-        return back()->with('success', $id ? 'HOD Proker disimpan.' : 'HOD Proker dikosongkan.');
+        return back()->with('success', $id ? "{$label} disimpan." : "{$label} dikosongkan.");
     }
 
+    /** People who stay keep their row: to-dos, reporting lines and Oprec applications point to it. */
     private function replaceAssignments(Proker $proker, array $validated): void
     {
         DB::transaction(function () use ($proker, $validated) {
-            // Remove existing koordinator/member assignments for this division
-            ProkerAssignment::where('proker_id', $proker->id)
+            $current = ProkerAssignment::where('proker_id', $proker->id)
                 ->where('proker_division_id', $validated['division_id'])
                 ->whereIn('role', [ProkerAssignment::ROLE_KOORDINATOR, ProkerAssignment::ROLE_MEMBER])
-                ->delete();
+                ->get()->toBase()->keyBy('membership_id');
+            $wanted = collect($validated['assignments'])->keyBy('membership_id');
+            ProkerAssignment::whereKey($current->except($wanted->keys()->all())->pluck('id'))->delete();
 
-            // Insert new assignments
-            foreach ($validated['assignments'] as $assign) {
-                ProkerAssignment::create([
-                    'proker_id' => $proker->id,
-                    'membership_id' => $assign['membership_id'],
-                    'proker_division_id' => $validated['division_id'],
-                    'role' => $assign['role'],
-                ]);
+            foreach ($wanted as $id => $assign) {
+                $row = $current->get($id) ?? new ProkerAssignment(['proker_id' => $proker->id, 'membership_id' => $id, 'proker_division_id' => $validated['division_id']]);
+                $row->role = $assign['role'];
+                $row->save();
             }
+            $proker->relinkReports();
         });
     }
 }

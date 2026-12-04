@@ -18,7 +18,7 @@ class HomeTest extends TestCase
 {
     use RefreshDatabase;
 
-    // Techfest: Rafael is Ketupel, Felicia leads Event, Andreas leads Tech (Timothy in it), Bryan leads Inventory.
+    // Techfest: Rafael is PJ, Felicia leads Event, Andreas leads Tech (Timothy in it), Bryan leads Inventory.
     private Proker $proker;
 
     protected function setUp(): void
@@ -69,7 +69,7 @@ class HomeTest extends TestCase
 
     public function test_todo_and_timeline_show_only_what_is_still_open(): void
     {
-        $task = ['proker_id' => $this->proker->id, 'proker_division_id' => $this->division('Tech')->id, 'created_by' => $this->user('Andreas Gunawan')->id];
+        $task = ['proker_id' => $this->proker->id, 'proker_division_id' => $this->division('Tech')->id];
         Task::create($task + ['title' => 'Siapkan server', 'from_hod' => true]);
         Task::create($task + ['title' => 'Sudah beres', 'status' => 'done']);
         Task::create(['proker_division_id' => $this->division('Event')->id, 'title' => 'Urusan Event'] + $task);

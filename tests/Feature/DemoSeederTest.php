@@ -20,13 +20,14 @@ class DemoSeederTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_demo_seeder_replaces_active_prokers_and_is_repeatable(): void
+    public function test_demo_seeder_only_adds_and_is_repeatable(): void
     {
         $this->seed(OrganisationSeeder::class);
         $this->seed(ProkerSeeder::class);
 
         $active = Term::where('is_active', true)->firstOrFail();
         $old = Term::create(['organisation_id' => $active->organisation_id, 'name' => '2024/2025', 'starts_on' => '2024-08-01', 'ends_on' => '2025-07-31', 'is_active' => false]);
+        $before = Proker::where('term_id', $active->id)->pluck('name')->all();
         $kept = Proker::create(['organisation_id' => $active->organisation_id, 'term_id' => $old->id, 'name' => 'Lama', 'type' => 'new']);
         $passwords = User::orderBy('id')->pluck('password', 'id')->all();
 
@@ -50,15 +51,15 @@ class DemoSeederTest extends TestCase
             $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
         }
 
-        $this->assertEqualsCanonicalizing(['Hackfest', 'NPLC', 'Red Carpet Night', 'Camjur'], Proker::where('term_id', $active->id)->pluck('name')->all());
+        $this->assertEqualsCanonicalizing([...$before, 'Hackfest', 'NPLC', 'Red Carpet Night', 'Camjur'], Proker::where('term_id', $active->id)->pluck('name')->all());
         $this->assertModelExists($kept);
         $this->assertSame($passwords, User::whereKey(array_keys($passwords))->orderBy('id')->pluck('password', 'id')->all());
         $this->assertSame(0, User::where('email', 'like', '%@example.test')->where(fn ($q) => $q->whereNotNull('password')->orWhereNotNull('activated_at'))->count());
 
-        foreach (ProkerDivision::all() as $division) {
+        foreach (ProkerDivision::whereHas('proker', fn ($q) => $q->whereNotIn('name', [...$before, 'Lama']))->get() as $division) {
             $this->assertTrue($division->assignments()->where('role', ProkerAssignment::ROLE_KOORDINATOR)->exists(), "No koordinator: {$division->name}");
         }
-        foreach (Proker::where('term_id', $active->id)->get() as $proker) {
+        foreach (Proker::where('term_id', $active->id)->whereNotIn('name', $before)->get() as $proker) {
             $hod = $proker->assignments()->where('role', ProkerAssignment::ROLE_HOD)->sole();
             $this->assertNull($hod->proker_division_id);
             $this->assertSame($proker->assignments()->where('role', ProkerAssignment::ROLE_KETUPEL)->sole()->id, $hod->reports_to_id);
@@ -72,7 +73,7 @@ class DemoSeederTest extends TestCase
         }
         $this->assertFalse(ProkerAssignment::whereHas('membership.user', fn ($q) => $q->whereIn('name', ['Clarissa Tan', 'Michelle Wijaya']))->exists());
 
-        $role = fn (string $proker, string $name) => ProkerAssignment::whereHas('proker', fn ($q) => $q->where('name', $proker))
+        $role = fn (string $proker, string $name) => ProkerAssignment::whereHas('proker', fn ($q) => $q->where('name', $proker)->where('term_id', $active->id))
             ->whereHas('membership.user', fn ($q) => $q->where('name', $name))->with('prokerDivision')->firstOrFail();
         foreach ([
             ['NPLC', 'Felicia Hartono', 'koordinator', 'Event'],

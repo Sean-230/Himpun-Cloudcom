@@ -3,7 +3,7 @@
 import { addDays, fmtShort, targetLabel } from './dates.js';
 
 // Single-holder roles outside the divisions: form key -> label.
-const LEADS = { ketupel: 'Ketupel', hod: 'HOD Proker' };
+const LEADS = { ketupel: 'PJ', hod: 'HOD Proker' };
 
 let jobdescId = 0;
 const withIds = (list = []) => list.map((j) => ({ id: ++jobdescId, title: j.title, h: j.h }));
@@ -27,7 +27,7 @@ export default (members, divisionDefs) => ({
     get today() {
         return new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
     },
-    // One person, one role in a proker: Ketupel, HOD Proker, or a single koordinator/anggota slot.
+    // One person, one role in a proker: PJ, HOD Proker, or a single koordinator/anggota slot.
     // (Across different prokers a person may still hold several roles.)
     holds(id) {
         const roles = Object.entries(LEADS).filter(([key]) => Number(this.form[key]) === id).map(([, label]) => label);

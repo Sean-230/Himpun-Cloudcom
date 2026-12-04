@@ -21,7 +21,7 @@ class HomeController extends Controller
             ->with(['proker', 'prokerDivision'])
             ->get();
         $divisionIds = $assignments->pluck('proker_division_id')->filter()->values();
-        // Ketupel and HOD Proker follow their whole proker.
+        // PJ and HOD Proker follow their whole proker.
         $leadProkerIds = $assignments->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_HOD])->pluck('proker_id')->values();
         $koorMeetingProkerIds = $leadProkerIds->merge($assignments->where('role', ProkerAssignment::ROLE_KOORDINATOR)->pluck('proker_id'));
 

@@ -62,7 +62,7 @@
                                         <svg class="mt-0.5 size-4 shrink-0 text-muted transition-transform" :class="open === {{ $p['id'] }} && 'rotate-90'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                                         <span>{{ $p['nama'] }} <span class="font-normal text-muted">· {{ $p['jenis'] }}</span></span>
                                     </button>
-                                    <p class="ml-[22px] text-[13px]">{{ $p['ketupel'] ? 'Ketupel: '.$p['ketupel'] : 'Ketupel belum ditunjuk' }}</p>
+                                    <p class="ml-[22px] text-[13px]">{{ $p['ketupel'] ? 'PJ: '.$p['ketupel'] : 'PJ belum ditunjuk' }}</p>
                                 </td>
                                 <td class="whitespace-nowrap py-3 pr-3 tabular-nums">{{ $p['hariHTanggal'] ?? '–' }}</td>
                                 <td class="py-3 pr-3"><span class="whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] {{ $p['status']->pillClass() }}">{{ $p['status']->label() }}</span></td>
@@ -151,7 +151,7 @@
 
         <section class="rounded-xl border border-line p-5">
             <h2 class="text-base font-semibold">Beban kerja anggota lintas proker</h2>
-            <p class="mt-0.5 text-[13px] text-muted">K = Ketupel · H = HOD Proker · Ko = Koordinator · A = Anggota</p>
+            <p class="mt-0.5 text-[13px] text-muted">PJ = Penanggung jawab · H = HOD Proker · Ko = Koordinator · A = Anggota</p>
             @if ($kolom->isNotEmpty() && $beban->isNotEmpty())
                 <div class="mt-3 overflow-x-auto">
                     <table class="w-full min-w-[520px] text-left">
