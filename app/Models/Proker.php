@@ -85,6 +85,27 @@ class Proker extends Model
         return $this->hasMany(TimelineItem::class);
     }
 
+    /** Reporting chain: Anggota -> Koordinator -> HOD Proker -> PJ. An empty level is skipped. */
+    public function relinkReports(): void
+    {
+        $all = $this->assignments()->get();
+        $pj = $all->firstWhere('role', ProkerAssignment::ROLE_KETUPEL)?->id;
+        $hod = $all->firstWhere('role', ProkerAssignment::ROLE_HOD)?->id;
+
+        foreach ($all as $row) {
+            $koors = $all->where('role', ProkerAssignment::ROLE_KOORDINATOR)->where('proker_division_id', $row->proker_division_id)->pluck('id');
+            $boss = match ($row->role) {
+                ProkerAssignment::ROLE_HOD => $pj,
+                ProkerAssignment::ROLE_KOORDINATOR => $hod ?? $pj,
+                ProkerAssignment::ROLE_MEMBER => $koors->contains($row->reports_to_id) ? $row->reports_to_id : ($koors->first() ?? $hod ?? $pj),
+                default => null,
+            };
+            if ($row->reports_to_id !== $boss) {
+                $row->update(['reports_to_id' => $boss]);
+            }
+        }
+    }
+
     public function budgetEntries(): HasMany
     {
         return $this->hasMany(BudgetEntry::class);

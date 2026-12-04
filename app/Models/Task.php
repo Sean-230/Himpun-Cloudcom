@@ -30,7 +30,7 @@ class Task extends Model
         return $this->belongsTo(ProkerDivision::class);
     }
 
-    /** HOD sees the active period; others see their own divisions, and a Ketupel or HOD Proker the whole proker. */
+    /** HOD sees the active period; others see their own divisions, and a PJ or HOD Proker the whole proker. */
     public static function visibleTo(array $me): Builder
     {
         if ($me['role'] === 'hod') {

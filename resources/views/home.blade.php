@@ -12,7 +12,7 @@
         'Selesai'  => 'bg-[#e6f4ec] text-good',
         'Ditolak'  => 'bg-black/5 text-muted',
     ];
-    $roles = [ProkerAssignment::ROLE_KETUPEL => 'Ketupel', ProkerAssignment::ROLE_HOD => 'HOD Proker', ProkerAssignment::ROLE_KOORDINATOR => 'Koordinator', ProkerAssignment::ROLE_MEMBER => 'Anggota'];
+    $roles = [ProkerAssignment::ROLE_KETUPEL => 'PJ', ProkerAssignment::ROLE_HOD => 'HOD Proker', ProkerAssignment::ROLE_KOORDINATOR => 'Koordinator', ProkerAssignment::ROLE_MEMBER => 'Anggota'];
     $days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 @endphp
 
@@ -36,7 +36,7 @@
                 <li class="flex flex-col gap-1 py-3 {{ $loop->first ? '' : 'border-t border-line' }}">
                     <p class="flex flex-wrap items-center gap-2">
                         <span class="font-medium">{{ $r->title }}</span>
-                        {{-- A Ketupel or HOD Proker also sees requests between other divisions: neither incoming nor outgoing. --}}
+                        {{-- A PJ or HOD Proker also sees requests between other divisions: neither incoming nor outgoing. --}}
                         @if ($divisionIds->contains($r->to_proker_division_id))
                             <span class="rounded-full bg-black/5 px-2 py-0.5 text-[13px]">Masuk</span>
                         @elseif ($divisionIds->contains($r->from_proker_division_id))

@@ -34,7 +34,7 @@ class ProkerAccess
             return true;
         }
 
-        // Ketupel bisa edit proker yang dipegang
+        // PJ bisa edit proker yang dipegang
         return $proker->assignments()
             ->whereHas('membership', fn ($q) => $q->where('user_id', auth()->id()))
             ->where('role', ProkerAssignment::ROLE_KETUPEL)
@@ -65,7 +65,7 @@ class ProkerAccess
             ->exists();
     }
 
-    /** Budgets are read by HOD, and by the proker's Ketupel, HOD Proker and Koordinators. */
+    /** Budgets are read by HOD, and by the proker's PJ, HOD Proker and Koordinators. */
     public static function canSeeBudget(array $me, Proker $proker): bool
     {
         return $me['role'] === 'hod' || self::budgetProkers($me)->whereKey($proker->id)->exists();
@@ -116,7 +116,7 @@ class ProkerAccess
         }
 
         return match ($assignment->role) {
-            ProkerAssignment::ROLE_KETUPEL => 'Ketupel',
+            ProkerAssignment::ROLE_KETUPEL => 'PJ',
             ProkerAssignment::ROLE_HOD => 'HOD Proker',
             ProkerAssignment::ROLE_KOORDINATOR => 'Koordinator '.($assignment->prokerDivision?->name ?? ''),
             ProkerAssignment::ROLE_MEMBER => 'Anggota '.($assignment->prokerDivision?->name ?? ''),
@@ -125,7 +125,7 @@ class ProkerAccess
     }
 
     /**
-     * Get the Ketupel name for a proker.
+     * Get the PJ name for a proker.
      */
     public static function ketupelName(Proker $proker): ?string
     {

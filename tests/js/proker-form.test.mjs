@@ -58,24 +58,24 @@ test('a repeat proker needs the previous one', () => {
     assert.equal(f.errors.previous, undefined);
 });
 
-test('a koordinator made Ketupel is taken out of the division', () => {
+test('a koordinator made PJ is taken out of the division', () => {
     const f = valid();
     f.add(event(f), 'koor', 2);
     pick(f, 'ketupel', 2);
     assert.deepEqual(event(f).koor, []);
-    assert.match(f.noticeAt('ketupel'), /Michelle Wijaya dipindah dari koordinator Event ke Ketupel/);
-    assert.deepEqual(f.holds(2), ['Ketupel']);
+    assert.match(f.noticeAt('ketupel'), /Michelle Wijaya dipindah dari koordinator Event ke PJ/);
+    assert.deepEqual(f.holds(2), ['PJ']);
 });
 
-test('an anggota made Ketupel is taken out of the division', () => {
+test('an anggota made PJ is taken out of the division', () => {
     const f = valid();
     f.add(event(f), 'anggota', 3);
     pick(f, 'ketupel', 3);
     assert.deepEqual(event(f).anggota, []);
-    assert.deepEqual(f.holds(3), ['Ketupel']);
+    assert.deepEqual(f.holds(3), ['PJ']);
 });
 
-test('adding the Ketupel to a division moves them out of that role', () => {
+test('adding the PJ to a division moves them out of that role', () => {
     const f = valid();
     pick(f, 'ketupel', 3);
     f.add(event(f), 'koor', 3);
@@ -212,7 +212,7 @@ test('the target date counts back from Hari-H', () => {
     assert.equal(f.targetDate(30), '');
 });
 
-test('one person cannot be both Ketupel and HOD Proker', () => {
+test('one person cannot be both PJ and HOD Proker', () => {
     const f = valid();
     pick(f, 'ketupel', 3);
     pick(f, 'hod', 3);

@@ -163,7 +163,7 @@ class ProkerCreateTest extends TestCase
         $this->assertCount(2, $proker->divisions->first()->jobdescs);
         $this->assertCount(3, $proker->assignments);
 
-        // Verify strict reporting chain: Member -> Koordinator -> Ketupel.
+        // Verify strict reporting chain: Member -> Koordinator -> PJ.
         $byRole = $proker->assignments->keyBy('role');
         $this->assertNull($byRole[ProkerAssignment::ROLE_KETUPEL]->reports_to_id);
         $this->assertSame($byRole[ProkerAssignment::ROLE_KETUPEL]->id, $byRole[ProkerAssignment::ROLE_KOORDINATOR]->reports_to_id);

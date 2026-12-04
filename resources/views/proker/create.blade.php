@@ -37,6 +37,8 @@
         <input type="hidden" name="location" :value="form.lokasi">
         <input type="hidden" name="ketupel_membership_id" :value="form.ketupel">
         <input type="hidden" name="hod_membership_id" :value="form.hod">
+        {{-- Wrapped, so the generated fields never become a cell of the form's grid. --}}
+        <div class="hidden">
         <template x-for="(div, di) in active" :key="'post-' + div.name">
             <div>
                 <input type="hidden" :name="`divisions[${di}][name]`" :value="div.name">
@@ -54,6 +56,7 @@
                 </template>
             </div>
         </template>
+        </div>
         <div class="flex min-w-0 flex-col gap-4">
             <section class="rounded-xl border border-line p-5">
                 <h2 class="text-base font-semibold">Informasi proker</h2>
@@ -93,7 +96,7 @@
                         <input type="text" x-model="form.lokasi" placeholder="mis. Auditorium UC" class="field">
                     </label>
 
-                    @foreach (['ketupel' => 'Ketupel', 'hod' => 'HOD Proker'] as $key => $label)
+                    @foreach (['ketupel' => 'PJ', 'hod' => 'HOD Proker'] as $key => $label)
                         <label>
                             <span class="mb-2 block font-medium">{{ $label }} <span class="font-normal text-muted">(opsional)</span></span>
                             <select x-model="form.{{ $key }}" @change="claim('{{ $key }}')" class="field" :class="err('{{ $key }}') && 'border-bad!'" :aria-invalid="!!err('{{ $key }}')">
@@ -120,9 +123,9 @@
                 <div class="mt-4 flex flex-col gap-3">
                     <template x-for="div in divisions" :key="div.name">
                         <div class="rounded-xl border border-line" :class="div.on ? 'bg-frame/60' : ''">
-                            <label class="flex cursor-pointer items-start gap-3 p-4">
+                            <label class="flex cursor-pointer flex-wrap items-start gap-3 p-4">
                                 <input type="checkbox" x-model="div.on" class="mt-0.5 size-4 accent-accent">
-                                <span class="min-w-0 flex-1">
+                                <span class="min-w-40 flex-1">
                                     <span class="block font-medium" x-text="div.name"></span>
                                     <span class="block text-[13px] text-muted" x-text="div.desc"></span>
                                 </span>
@@ -197,7 +200,7 @@
                 <p class="text-[13px] text-muted" x-text="form.hariH ? 'Hari-H ' + fmtDate(form.hariH) : 'Hari-H belum diisi'"></p>
 
                 <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-line pt-4">
-                    <dt class="text-muted">Ketupel</dt>
+                    <dt class="text-muted">PJ</dt>
                     <dd x-text="form.ketupel ? person(Number(form.ketupel)).name : 'Belum ditunjuk'" :class="form.ketupel ? '' : 'text-muted'"></dd>
                     <dt class="text-muted">HOD Proker</dt>
                     <dd x-text="form.hod ? person(Number(form.hod)).name : 'Belum ditunjuk'" :class="form.hod ? '' : 'text-muted'"></dd>

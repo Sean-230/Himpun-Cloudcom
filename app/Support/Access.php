@@ -65,7 +65,7 @@ class Access
             'id' => $user->id,
             'role' => $role,
             'name' => $user->name,
-            'label' => self::ROLE_LABELS[$role] ?? 'Anggota',
+            'label' => $role === 'anggota' && $membership?->jobdesc?->title === 'Intern' ? 'Magang' : (self::ROLE_LABELS[$role] ?? 'Anggota'),
         ];
     }
 

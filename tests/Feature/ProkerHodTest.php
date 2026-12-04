@@ -22,7 +22,7 @@ class ProkerHodTest extends TestCase
 {
     use RefreshDatabase;
 
-    // Techfest: Clarissa Tan is SU HOD, Rafael Ketupel, Felicia leads Event, Andreas leads Tech, Timothy is a Tech member.
+    // Techfest: Clarissa Tan is SU HOD, Rafael PJ, Felicia leads Event, Andreas leads Tech, Timothy is a Tech member.
     private Proker $proker;
 
     private Proker $other;
@@ -88,6 +88,53 @@ class ProkerHodTest extends TestCase
 
         $this->actingAs($su)->put($url, ['membership_id' => ''])->assertSessionHasNoErrors();
         $this->assertDatabaseMissing('proker_assignments', ['proker_id' => $this->proker->id, 'role' => ProkerAssignment::ROLE_HOD]);
+    }
+
+    public function test_su_hod_renames_a_proker_and_changes_the_ketupel(): void
+    {
+        $url = "/proker/{$this->proker->id}";
+        $data = ['name' => 'Techfest Baru', 'starts_on' => '2027-03-01', 'location' => 'Aula'];
+        $this->actingAs($this->user('Rafael Santoso'))->patch($url, $data)->assertForbidden();
+        $this->put($url.'/ketupel', ['membership_id' => $this->membership->id])->assertForbidden();
+
+        $this->actingAs($this->user('Clarissa Tan'))->patch($url, ['name' => ''] + $data)->assertSessionHasErrors('name');
+        $this->patch($url, $data)->assertSessionHasNoErrors();
+        $this->get($url)->assertOk()->assertSee('Techfest Baru')->assertSee('Ubah nama, tanggal, dan lokasi');
+
+        $ketupel = $this->proker->assignments()->where('role', ProkerAssignment::ROLE_KETUPEL)->sole();
+        $taken = $this->proker->assignments()->where('role', ProkerAssignment::ROLE_MEMBER)->value('membership_id');
+        $this->put($url.'/ketupel', ['membership_id' => $taken])->assertSessionHasErrors('membership_id');
+        $this->put($url.'/ketupel', ['membership_id' => $this->membership->id])->assertSessionHasNoErrors();
+        $this->assertModelMissing($ketupel);
+        $koor = $this->proker->assignments()->where('role', ProkerAssignment::ROLE_KOORDINATOR)->firstOrFail();
+        $pj = $this->proker->assignments()->where('role', ProkerAssignment::ROLE_KETUPEL)->sole();
+        $this->assertContains($koor->reports_to_id, [$pj->id, $this->proker->assignments()->where('role', ProkerAssignment::ROLE_HOD)->value('id')]);
+        $this->put($url.'/ketupel', ['membership_id' => ''])->assertSessionHasNoErrors();
+        $this->assertModelMissing($pj);
+        $this->put($url.'/ketupel', ['membership_id' => $this->membership->id])->assertSessionHasNoErrors();
+        $this->assertSame('PJ', ProkerAccess::roleLabel($this->proker, $this->hod));
+    }
+
+    public function test_saving_a_committee_keeps_the_people_who_stay(): void
+    {
+        $event = $this->division($this->proker, 'Event');
+        $rows = $this->proker->assignments()->where('proker_division_id', $event->id)->get();
+        $koor = $rows->firstWhere('role', ProkerAssignment::ROLE_KOORDINATOR);
+        $ketupel = $this->proker->assignments()->where('role', ProkerAssignment::ROLE_KETUPEL)->sole();
+        $koor->update(['reports_to_id' => $ketupel->id]);
+        $leaver = ProkerAssignment::create(['proker_id' => $this->proker->id, 'membership_id' => $this->membership->id, 'proker_division_id' => $event->id, 'role' => 'member', 'reports_to_id' => $koor->id]);
+        $keep = $rows->map(fn ($a) => ['membership_id' => $a->membership_id, 'role' => $a->role])->all();
+        $save = fn (array $list) => $this->actingAs($this->user('Clarissa Tan'))->postJson("/proker/{$this->proker->id}/assignments", ['division_id' => $event->id, 'assignments' => $list])->assertOk();
+
+        $save($keep);
+        $this->assertModelMissing($leaver);
+        $this->assertSame($ketupel->id, $koor->fresh()->reports_to_id);
+
+        $save([['membership_id' => $this->membership->id, 'role' => 'member'], ...$keep]);
+        $this->assertSame($koor->id, ProkerAssignment::where('proker_id', $this->proker->id)->where('membership_id', $this->membership->id)->sole()->reports_to_id);
+
+        $save([]);
+        $this->assertSame(0, $this->proker->assignments()->where('proker_division_id', $event->id)->count());
     }
 
     public function test_meetings_timeline_and_budget_are_limited_to_their_proker(): void

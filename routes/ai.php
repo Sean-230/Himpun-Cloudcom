@@ -14,7 +14,7 @@ Route::post('/proker/{proker}/ringkasan', function (Proker $proker, ProkerSummar
     abort_unless(filled(config('services.gemini.key')), 404);
 
     try {
-        return back()->with('ai_summary', $ai->summarise($proker));
+        return back()->with('ai_summary', $ai->summarise($proker, ProkerAccess::canSeeBudget(Access::me(), $proker)));
     } catch (RuntimeException $e) {
         return back()->with('ai_error', $e->getMessage());
     }

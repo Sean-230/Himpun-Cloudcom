@@ -11,7 +11,7 @@
     // Pending requests addressed to the logged-in user (0 for guests).
     $pendingReqCount = \App\Models\DivisionRequest::pendingCountFor($me);
 
-    // A Ketupel or Koordinator sees Anggaran too, whatever their standing role is.
+    // A PJ or Koordinator sees Anggaran too, whatever their standing role is.
     $budgetRoles = ['hod'];
     if (in_array($me['role'], ['koor', 'anggota'], true) && \App\Support\ProkerAccess::budgetProkers($me)->exists()) {
         $budgetRoles[] = $me['role'];
@@ -35,7 +35,7 @@
         ['Anggaran', 'wallet', route('budget.index'), null, $budgetRoles],
         ['Oprec', 'megaphone', route('oprec.index'), null, ['hod', 'koor', 'anggota']],
         [$internshipLabel, 'sparkle', route('internship.index'), null, ['hod']],
-        ['Dokumen', 'file', '#', null, ['hod']],
+        ['Berkas', 'file', route('archive.index'), null, ['hod']],
         ['Pengaturan', 'sliders', '#', null, ['hod']],
         ['Akun saya', 'users', route('account.show'), null, ['hod', 'koor', 'anggota', 'dosen']],
     ])->filter(fn ($item) => in_array($me['role'], $item[4], true))->values()->all();

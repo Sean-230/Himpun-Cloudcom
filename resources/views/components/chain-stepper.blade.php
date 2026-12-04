@@ -1,5 +1,5 @@
 @props(['current' => 0])
-@php $steps = ['Anggota', 'Koordinator', 'HOD', 'Ketupel']; @endphp
+@php $steps = ['Anggota', 'Koordinator', 'HOD', 'PJ']; @endphp
 {{-- Where an approval is stuck: done steps in ink, current underlined, future grey. --}}
 <ol class="flex items-center text-[13px]" aria-label="Rantai persetujuan">
     @foreach ($steps as $i => $step)
