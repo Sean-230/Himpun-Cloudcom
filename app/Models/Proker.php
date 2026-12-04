@@ -28,6 +28,7 @@ class Proker extends Model
         'starts_on',
         'ends_on',
         'location',
+        'budget_limit',
     ];
 
     protected function casts(): array
@@ -37,6 +38,7 @@ class Proker extends Model
             // Plain dates: a timestamp would be serialised in UTC and show one day early in WIB.
             'starts_on' => 'date:Y-m-d',
             'ends_on' => 'date:Y-m-d',
+            'budget_limit' => 'integer',
         ];
     }
 
@@ -109,5 +111,24 @@ class Proker extends Model
     public function budgetEntries(): HasMany
     {
         return $this->hasMany(BudgetEntry::class);
+    }
+
+    /**
+     * HOD's spending cap against approved realisasi. A limit of 0 is a real cap; null means none.
+     *
+     * @return array{limit: ?int, realisasi: int, remaining: ?int, percent: ?int, over: bool}
+     */
+    public function budgetStatus(?array $totals = null): array
+    {
+        $realisasi = ($totals ?? BudgetEntry::totals($this->budgetEntries))['realisasi'];
+        $limit = $this->budget_limit;
+
+        return [
+            'limit' => $limit,
+            'realisasi' => $realisasi,
+            'remaining' => $limit === null ? null : $limit - $realisasi,
+            'percent' => $limit === null ? null : ($limit > 0 ? (int) round($realisasi / $limit * 100) : ($realisasi > 0 ? 100 : 0)),
+            'over' => $limit !== null && $realisasi > $limit,
+        ];
     }
 }

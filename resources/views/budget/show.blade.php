@@ -31,6 +31,44 @@
         @endforeach
     </dl>
 
+    @php
+        $limit = $cap['limit'];
+        $bar = min($cap['percent'] ?? 0, 100);
+        $plannedOver = $limit !== null && $totals['rencana'] > $limit;
+        $note = $cap['over'] ? ' · Melebihi budget '.BudgetEntry::rupiah(-$cap['remaining']) : (($cap['percent'] ?? 0) >= 80 ? ' · Mendekati budget' : '');
+        $tone = $cap['over'] ? 'text-bad' : (($cap['percent'] ?? 0) >= 80 ? 'text-warn' : 'text-muted');
+    @endphp
+    <section class="rounded-xl border border-line p-5">
+        <h2 class="text-base font-semibold">Budget dari HOD</h2>
+        @if ($limit === null)
+            <p class="mt-2 text-[13px] text-muted">Budget belum diatur HOD.</p>
+        @else
+            <dl class="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-3">
+                <div><dt class="text-muted">Budget</dt><dd class="mt-1 text-[20px] leading-none tabular-nums">{{ BudgetEntry::rupiah($limit) }}</dd></div>
+                <div><dt class="text-muted">Realisasi</dt><dd class="mt-1 text-[20px] leading-none tabular-nums">{{ BudgetEntry::rupiah($cap['realisasi']) }}</dd></div>
+                <div><dt class="text-muted">Sisa budget</dt><dd class="mt-1 text-[20px] leading-none tabular-nums {{ $cap['over'] ? 'text-bad' : '' }}">{{ BudgetEntry::rupiah($cap['remaining']) }}</dd></div>
+            </dl>
+            <div class="mt-3 h-2 overflow-hidden rounded-full bg-black/10" role="progressbar" aria-label="Realisasi terhadap budget" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $bar }}">
+                <div class="h-full rounded-full {{ $cap['over'] ? 'bg-bad' : 'bg-accent' }}" style="width: {{ $bar }}%"></div>
+            </div>
+            <p class="mt-1 text-[13px] {{ $tone }}">{{ $cap['percent'] }}% terpakai{{ $note }}</p>
+            @if ($plannedOver)
+                <p class="mt-1 text-[13px] text-warn">Rencana melebihi budget {{ BudgetEntry::rupiah($totals['rencana'] - $limit) }}</p>
+            @endif
+        @endif
+        @if ($canDecide)
+            <form method="POST" action="{{ route('budget.limit', $proker) }}" class="mt-4 flex flex-wrap items-end gap-3 text-[13px]">
+                @csrf
+                @method('PATCH')
+                <label class="flex flex-col gap-1">Budget proker (Rp)
+                    <input type="number" name="budget_limit" min="0" max="100000000000" step="1" value="{{ old('budget_limit', $limit) }}" class="h-9 rounded-lg border border-line px-3 tabular-nums">
+                </label>
+                <button type="submit" class="h-9 rounded-lg bg-accent px-4 font-medium text-white">Simpan budget</button>
+                <span class="text-muted">Kosongkan untuk menghapus budget.</span>
+            </form>
+        @endif
+    </section>
+
     @if ($byDivision->isNotEmpty())
         <section class="overflow-x-auto rounded-xl border border-line p-5">
             <h2 class="text-base font-semibold">Pengeluaran per divisi</h2>

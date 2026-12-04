@@ -57,6 +57,14 @@ class ArchiveTest extends TestCase
         $this->get('/berkas?periode='.Term::where('is_active', true)->value('id'))->assertOk()->assertDontSee('Company Visit');
     }
 
+    public function test_the_period_table_shows_each_budget_and_marks_the_one_that_is_over(): void
+    {
+        $this->assertSame(15000000, $this->proker->budget_limit);
+
+        $this->as('Clarissa Tan')->get('/berkas')->assertOk()->assertSee('Budget')->assertSeeText('Melebihi budget');
+        $this->assertSame(1, substr_count($this->get('/berkas')->getContent(), 'Melebihi budget'));
+    }
+
     public function test_coming_periods_and_other_organisations_stay_out(): void
     {
         $org = Organisation::where('slug', 'su-imt')->firstOrFail();

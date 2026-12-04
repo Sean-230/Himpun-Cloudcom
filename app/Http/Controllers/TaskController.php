@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ProkerStatus;
 use App\Models\ProkerAssignment;
 use App\Models\ProkerDivision;
 use App\Models\Task;
@@ -92,8 +93,8 @@ class TaskController extends Controller
             return ProkerDivision::whereHas('proker.term', fn ($q) => $q->where('is_active', true));
         }
 
-        // Grouped, so a later find() or whereKey() is not swallowed by the OR.
-        return ProkerDivision::where(fn ($d) => $d
+        // Grouped, so a later find() or whereKey() is not swallowed by the OR. A finished proker is read only.
+        return ProkerDivision::whereHas('proker', fn ($p) => $p->where('status', '!=', ProkerStatus::Selesai->value))->where(fn ($d) => $d
             ->whereHas('assignments', fn ($q) => $q
                 ->where('role', ProkerAssignment::ROLE_KOORDINATOR)
                 ->whereHas('membership', fn ($m) => $m->where('user_id', $me['id'])))

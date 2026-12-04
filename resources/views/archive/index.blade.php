@@ -74,6 +74,7 @@
                     <th class="py-2 pr-3 font-medium">PJ</th>
                     <th class="py-2 pr-3 text-right font-medium">Panitia</th>
                     <th class="py-2 pr-3 text-right font-medium">Jobdesc</th>
+                    <th class="py-2 pr-3 text-right font-medium">Budget</th>
                     <th class="py-2 pr-3 text-right font-medium">Rencana</th>
                     <th class="py-2 pr-3 text-right font-medium">Realisasi</th>
                     <th class="py-2 font-medium">Status</th>
@@ -87,12 +88,16 @@
                         <td class="py-2 pr-3">{{ $p['ketupel'] ?? '–' }}</td>
                         <td class="py-2 pr-3 text-right">{{ $p['committee'] }}</td>
                         <td class="whitespace-nowrap py-2 pr-3 text-right">{{ $p['done'] }} / {{ $p['jobdescs'] }}</td>
+                        <td class="whitespace-nowrap py-2 pr-3 text-right">
+                            {{ $p['limit'] === null ? '–' : BudgetEntry::rupiah($p['limit']) }}
+                            @if ($p['over'])<span class="block text-bad">Melebihi budget</span>@endif
+                        </td>
                         <td class="whitespace-nowrap py-2 pr-3 text-right">{{ BudgetEntry::rupiah($p['budget']['rencana']) }}</td>
                         <td class="whitespace-nowrap py-2 pr-3 text-right {{ $p['budget']['persen'] > 100 ? 'text-bad' : '' }}">{{ BudgetEntry::rupiah($p['budget']['realisasi']) }}</td>
                         <td class="whitespace-nowrap py-2">{{ $p['status']->label() }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="8" class="py-3 text-muted">Belum ada proker di periode ini.</td></tr>
+                    <tr><td colspan="9" class="py-3 text-muted">Belum ada proker di periode ini.</td></tr>
                 @endforelse
             </tbody>
         </table>

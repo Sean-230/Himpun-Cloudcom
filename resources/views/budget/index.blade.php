@@ -25,6 +25,7 @@
             <thead class="text-muted">
                 <tr class="border-b border-line">
                     <th class="py-2 pr-3 font-medium">Proker</th>
+                    <th class="py-2 pr-3 text-right font-medium">Budget</th>
                     <th class="py-2 pr-3 text-right font-medium">Rencana</th>
                     <th class="py-2 pr-3 text-right font-medium">Realisasi</th>
                     <th class="py-2 pr-3 text-right font-medium">Terpakai</th>
@@ -37,6 +38,10 @@
                 @forelse ($rows as $row)
                     <tr class="border-b border-line/60">
                         <td class="py-2 pr-3"><a href="{{ route('budget.show', $row['proker']) }}" class="font-medium text-accent hover:underline">{{ $row['proker']->name }}</a></td>
+                        <td class="py-2 pr-3 text-right">
+                            {{ $row['cap']['limit'] === null ? '–' : BudgetEntry::rupiah($row['cap']['limit']) }}
+                            @if ($row['cap']['over'])<span class="block text-[13px] text-bad">Melebihi budget</span>@endif
+                        </td>
                         <td class="py-2 pr-3 text-right">{{ BudgetEntry::rupiah($row['rencana']) }}</td>
                         <td class="py-2 pr-3 text-right">{{ BudgetEntry::rupiah($row['realisasi']) }}</td>
                         <td class="py-2 pr-3 text-right {{ $row['persen'] > 100 ? 'text-bad' : '' }}">{{ $row['persen'] === null ? '–' : $row['persen'].'%' }}</td>
@@ -45,7 +50,7 @@
                         <td class="py-2 text-right">{{ $row['proker']->budgetEntries->where('status', 'pending')->count() ?: '–' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7" class="py-3 text-muted">Belum ada proker.</td></tr>
+                    <tr><td colspan="8" class="py-3 text-muted">Belum ada proker.</td></tr>
                 @endforelse
             </tbody>
         </table>

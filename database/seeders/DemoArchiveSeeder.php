@@ -83,6 +83,8 @@ class DemoArchiveSeeder extends Seeder
         $proker = Proker::create($scope + [
             'name' => $name, 'type' => 'new', 'status' => ProkerStatus::Selesai,
             'description' => $description, 'starts_on' => $date, 'location' => $location,
+            // The limit is the plan, so only NPLC (16.350.000 spent) is over.
+            'budget_limit' => $planned,
         ]);
 
         // Alumni memberships: they record the past period and give nobody access today.

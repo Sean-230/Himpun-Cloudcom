@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ProkerStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,7 +40,8 @@ class Task extends Model
 
         $mine = ProkerAssignment::whereHas('membership', fn ($q) => $q->where('user_id', $me['id']))->get();
 
-        return self::where(fn ($q) => $q
+        // Finished prokers are archived: their to-dos stay out of everyone's list but HOD's.
+        return self::whereHas('proker', fn ($q) => $q->where('status', '!=', ProkerStatus::Selesai->value))->where(fn ($q) => $q
             ->whereIn('proker_division_id', $mine->pluck('proker_division_id')->filter())
             ->orWhereIn('proker_id', $mine->whereIn('role', [ProkerAssignment::ROLE_KETUPEL, ProkerAssignment::ROLE_HOD])->pluck('proker_id')));
     }

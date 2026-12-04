@@ -21,7 +21,7 @@ class BudgetController extends Controller
         $prokers = ProkerAccess::budgetProkers($me)->with('budgetEntries')->orderBy('starts_on')->orderBy('id')->get();
 
         return view('budget.index', [
-            'rows' => $prokers->map(fn (Proker $p) => ['proker' => $p] + BudgetEntry::totals($p->budgetEntries)),
+            'rows' => $prokers->map(fn (Proker $p) => ['proker' => $p, 'cap' => $p->budgetStatus()] + BudgetEntry::totals($p->budgetEntries)),
             'totals' => BudgetEntry::totals($prokers->flatMap->budgetEntries),
         ]);
     }
@@ -32,17 +32,30 @@ class BudgetController extends Controller
         abort_unless(ProkerAccess::canSeeBudget($me, $proker), 403);
 
         $entries = $proker->budgetEntries()->with(['prokerDivision', 'recorder'])->orderByDesc('entry_date')->orderByDesc('id')->get();
+        $totals = BudgetEntry::totals($entries);
 
         return view('budget.show', [
             'proker' => $proker->load('divisions'),
             'entries' => $entries,
-            'totals' => BudgetEntry::totals($entries),
+            'totals' => $totals,
+            'cap' => $proker->budgetStatus($totals),
             'byDivision' => $entries->groupBy(fn ($e) => $e->prokerDivision?->name ?? 'Umum')
                 ->map(fn ($group) => BudgetEntry::totals($group))
                 ->sortKeys(),
             'canRecord' => ProkerAccess::canRecordBudget($me, $proker),
             'canDecide' => $me['role'] === 'hod',
         ]);
+    }
+
+    /** HOD sets or clears the spending cap. It only warns; entries and approvals are never blocked. */
+    public function limit(Request $request, Proker $proker)
+    {
+        abort_unless(Access::is('hod'), 403);
+
+        $data = $request->validate(['budget_limit' => ['nullable', 'integer', 'min:0', 'max:100000000000']]);
+        $proker->update(['budget_limit' => $data['budget_limit'] ?? null]);
+
+        return redirect()->route('budget.show', $proker)->with('success', 'Budget proker disimpan.');
     }
 
     public function store(Request $request, Proker $proker)
