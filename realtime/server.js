@@ -27,7 +27,7 @@ const TABLES = [
 
 const { server, broadcast } = createRelay({ appPort: Number(APP_PORT) })
 const supabase = createClient(SUPABASE_URL, SUPABASE_SECRET_KEY)
-const channel = supabase.channel('realtime-himpun')
+const channel = supabase.channel('himpun-channel')
 
 for (const table of TABLES) {
   channel.on('postgres_changes', { event: '*', schema: DB_SCHEMA, table }, (payload) => {
