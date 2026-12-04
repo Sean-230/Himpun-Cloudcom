@@ -6,7 +6,6 @@ Read `docs/pembagian-tugas.md` and `README.md` before making any changes.
 - Confirm which developer you are working for (**BB**, **Sean**, or **Dzacky**) and **only edit files owned by that developer** (see `docs/pembagian-tugas.md` → *File ownership map* and *Route jobdesc*).
 - Never edit an existing migration that has already been committed; always add a new migration in your owner's timestamp range (`BB: 2026_12_01_1*`, `Sean: 2026_12_01_2*`, `Dzacky: 2026_12_01_3*`).
 - Do not modify `composer.json`, `package.json`, or lockfiles unless working for BB. Do not install `laravel/boost`.
-- `app/Support/DummyData.php` is frozen (Sean removes it in the closing PR).
 
 ## 2. Mandatory Auto-Update of `README.md` & `docs/pembagian-tugas.md`
 Whenever you finish implementing a task or feature for your developer — **without waiting to be asked**:

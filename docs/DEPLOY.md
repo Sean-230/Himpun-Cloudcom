@@ -143,8 +143,8 @@ Seeders are not run by the deploy. Run them by hand, and only when you want the 
 
 | Seeder | What it does | Run in production? |
 |---|---|---|
-| `OrganisationSeeder` | Creates organisation `su-imt`, term `2025/2026`, six standing divisions, jobdescs, and one user per member from `App\Support\DummyData`, each with a membership. | Only for demo/first setup. See the WARNING below. |
-| `ProkerSeeder` | Creates baseline prokers and their assignments from `DummyData`. Needs `OrganisationSeeder` first (it warns and stops if the organisation is missing). | Only for demo/first setup. |
+| `OrganisationSeeder` | Creates organisation `su-imt`, term `2025/2026`, six standing divisions, jobdescs, and one user per member from `database/seeders/data/members.php`, each with a membership. | Only for demo/first setup. See the WARNING below. |
+| `ProkerSeeder` | Creates baseline prokers and their assignments from `database/seeders/data/prokers.php`. Needs `OrganisationSeeder` first (it warns and stops if the organisation is missing). | Only for demo/first setup. |
 | `RequestSeeder` | Creates a real test proker `Techfest UC 2026` and sample division requests. Does nothing if the organisation or active term is missing. | Only for demo/first setup. |
 | `DatabaseSeeder` | Creates one user `test@example.com` with the factory's default password. | **No. Never run in production.** |
 
@@ -205,7 +205,42 @@ What `.deploy-old` means:
 - The next deploy deletes `.deploy-old/` at the start. Copy anything you need out of it before the next deploy.
 - `.deploy-stage/` works the same way for the new files. A leftover `.deploy-stage/` means the extract step failed.
 
-## 10. Unverified items (summary)
+## 10. Realtime (`realtime/server.js`)
+
+Supabase Realtime tells a small Node server about database changes; the server tells open browsers over `/events`, and the page reloads (or asks, if someone is typing). Only the table name is sent, never row data.
+
+**Settings in `.env`** (the secret key stays on the server; never put it in browser code or Git):
+
+```
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_SECRET_KEY=
+```
+
+**Database:** the migrations `2026_12_01_200700` and `200800` turn Realtime on for the 21 app tables and let `service_role` read them (`users`: id only). `sessions`, `cache` and other framework tables are left out on purpose. `php artisan migrate` is enough.
+
+**Local:** with `composer run dev` already running, in a second terminal:
+
+```
+cd realtime
+npm install      # once
+npm start        # then open http://localhost:3000
+```
+
+Opening port 8000 directly still works, just without live updates.
+
+**Server (not set up or tested yet):** needs Node 22+, `npm ci` in `realtime/`, `npm start` under a process manager (systemd or PM2), and this in the nginx vhost so only `/events` reaches Node:
+
+```
+location = /events {
+    proxy_pass http://127.0.0.1:3000;
+    proxy_buffering off;
+    proxy_read_timeout 1h;
+}
+```
+
+The deploy workflow does not install or restart it.
+
+## 11. Unverified items (summary)
 
 - PHP `pdo_pgsql` and `pgsql` are enabled on the server.
 - The CloudPanel document root is `public/`, and the site is cloned at the workflow path.

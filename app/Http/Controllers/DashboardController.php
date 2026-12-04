@@ -21,6 +21,7 @@ class DashboardController extends Controller
 
     private const KODE = [
         ProkerAssignment::ROLE_KETUPEL => 'K',
+        ProkerAssignment::ROLE_HOD => 'H',
         ProkerAssignment::ROLE_KOORDINATOR => 'Ko',
         ProkerAssignment::ROLE_MEMBER => 'A',
     ];
@@ -178,7 +179,7 @@ class DashboardController extends Controller
         ];
     }
 
-    /** Budget totals per proker, in rupiah: ['planned' => int, 'actual' => int]. budget_entries has no model yet. */
+    /** Budget totals per proker, in rupiah: ['planned' => int, 'actual' => int]. Only entries HOD approved. */
     private function anggaran(array $ids): array
     {
         if ($ids === []) {
@@ -188,6 +189,7 @@ class DashboardController extends Controller
         $hasil = [];
         DB::table('budget_entries')
             ->where('type', 'expense')
+            ->where('status', 'approved')
             ->whereIn('proker_id', $ids)
             ->groupBy('proker_id', 'kind')
             ->get(['proker_id', 'kind', DB::raw('SUM(amount) as total')])

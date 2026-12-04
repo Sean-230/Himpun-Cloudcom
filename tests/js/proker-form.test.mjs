@@ -211,3 +211,13 @@ test('the target date counts back from Hari-H', () => {
     f.form.hariH = '';
     assert.equal(f.targetDate(30), '');
 });
+
+test('one person cannot be both Ketupel and HOD Proker', () => {
+    const f = valid();
+    pick(f, 'ketupel', 3);
+    pick(f, 'hod', 3);
+    assert.equal(f.form.ketupel, '');
+    assert.deepEqual(f.holds(3), ['HOD Proker']);
+    f.form.ketupel = '3';
+    assert.match(f.errors.ketupel, /Rafael Santoso/);
+});

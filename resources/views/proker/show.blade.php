@@ -15,7 +15,7 @@
 @endphp
 
 @section('content')
-<div x-data="prokerDetail(@js($proker), { canEdit: @js($canEdit), members: @js($members) })">
+<div x-data="prokerDetail(@js($proker), { canEdit: @js($canEdit), canMeet: @js($canMeet), members: @js($members) })">
     <a href="{{ route('proker.index') }}" class="text-[13px] text-muted hover:text-ink">← Proker</a>
     <div class="flex items-start justify-between gap-3">
         <h1 class="mt-1 text-[22px] font-semibold leading-tight">{{ $proker->name }}</h1>
@@ -26,7 +26,9 @@
         <span class="rounded-full px-2 py-0.5 text-[13px] {{ $proker->status->pillClass() }}">{{ $proker->status->label() }}</span>
         <span>{{ $proker->type }}</span>
         <span>· {{ ProkerAccess::ketupelName($proker) ? 'Ketupel: '.ProkerAccess::ketupelName($proker) : 'Ketupel belum ditunjuk' }}</span>
+        <span>· {{ ProkerAccess::hodName($proker) ? 'HOD Proker: '.ProkerAccess::hodName($proker) : 'HOD Proker belum ditunjuk' }}</span>
     </p>
+    <div class="mt-3"><x-flash /></div>
 
     <dl class="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line lg:grid-cols-4">
         <div class="bg-white p-4">
@@ -111,6 +113,24 @@
                 </section>
             @endif
 
+            @if ($canEdit)
+                <form method="POST" action="{{ route('proker.hod.update', $proker->id) }}" class="flex flex-wrap items-end gap-2 rounded-xl border border-line p-5">
+                    @csrf
+                    @method('PUT')
+                    <label class="min-w-0 flex-1">
+                        <span class="block text-base font-semibold">HOD Proker</span>
+                        <span class="block text-[13px] text-muted">Mengatur rapat, timeline, to-do, dan oprec proker ini.</span>
+                        <select name="membership_id" class="field mt-2">
+                            <option value="">Belum ditunjuk</option>
+                            @foreach ($hodCandidates as $m)
+                                <option value="{{ $m->id }}" @selected($proker->assignments->firstWhere('role', \App\Models\ProkerAssignment::ROLE_HOD)?->membership_id === $m->id)>{{ $m->user->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <button type="submit" class="h-9 rounded-[10px] px-4 font-medium ring-1 ring-line hover:bg-black/5">Simpan HOD Proker</button>
+                </form>
+            @endif
+
             @if (in_array($proker->status, [\App\Enums\ProkerStatus::PembentukanPanitia, \App\Enums\ProkerStatus::Berjalan], true))
                 <section class="rounded-xl border border-line p-5">
                     <div class="flex items-center justify-between gap-3">
@@ -161,7 +181,7 @@
 
             <div>
                 <h2 class="text-base font-semibold">Jobdesc dan target per divisi</h2>
-                <p class="mt-0.5 text-[13px] text-muted" x-text="canEdit ? 'Target dihitung mundur dari Hari-H. Centang kalau sudah selesai.' : 'Target dihitung mundur dari Hari-H. Hanya HOD yang bisa mengubah jobdesc dan jadwal rapat.'"></p>
+                <p class="mt-0.5 text-[13px] text-muted" x-text="canEdit ? 'Target dihitung mundur dari Hari-H. Centang kalau sudah selesai.' : 'Target dihitung mundur dari Hari-H. Hanya HOD yang bisa mengubah jobdesc.'"></p>
             </div>
 
             <template x-for="div in divisions" :key="div.name">
@@ -294,13 +314,13 @@
                                     <p class="font-medium" x-text="scopeLabel(r.scope)"></p>
                                     <p class="text-[13px] text-muted" x-text="'Setiap ' + dayName(r.weekday) + ' · ' + r.time + ' · ' + (r.place || 'Tempat belum diisi')"></p>
                                 </div>
-                                <button type="button" x-show="canEdit" @click="removeRapat(r.id)" class="px-1 text-muted hover:text-ink" :aria-label="'Hapus ' + scopeLabel(r.scope)">×</button>
+                                <button type="button" x-show="canMeet" @click="removeRapat(r.id)" class="px-1 text-muted hover:text-ink" :aria-label="'Hapus ' + scopeLabel(r.scope)">×</button>
                             </li>
                         </template>
                     </ul>
-                    <p x-show="rapat.length === 0" class="border-b border-line p-4 text-muted last:border-b-0" x-text="canEdit ? 'Belum ada jadwal rapat. Tambahkan rapat mingguan pertama di bawah.' : 'Belum ada jadwal rapat.'"></p>
+                    <p x-show="rapat.length === 0" class="border-b border-line p-4 text-muted last:border-b-0" x-text="canMeet ? 'Belum ada jadwal rapat. Tambahkan rapat mingguan pertama di bawah.' : 'Belum ada jadwal rapat.'"></p>
 
-                    <form x-show="canEdit" @submit.prevent="addRapat()" class="grid grid-cols-2 gap-3 p-4">
+                    <form x-show="canMeet" @submit.prevent="addRapat()" class="grid grid-cols-2 gap-3 p-4">
                         <label class="col-span-2">
                             <span class="mb-1.5 block font-medium">Rapat</span>
                             <select x-model="rapatDraft.scope" class="field">

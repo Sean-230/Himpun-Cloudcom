@@ -151,7 +151,7 @@
 
         <section class="rounded-xl border border-line p-5">
             <h2 class="text-base font-semibold">Beban kerja anggota lintas proker</h2>
-            <p class="mt-0.5 text-[13px] text-muted">K = Ketupel · Ko = Koordinator · A = Anggota</p>
+            <p class="mt-0.5 text-[13px] text-muted">K = Ketupel · H = HOD Proker · Ko = Koordinator · A = Anggota</p>
             @if ($kolom->isNotEmpty() && $beban->isNotEmpty())
                 <div class="mt-3 overflow-x-auto">
                     <table class="w-full min-w-[520px] text-left">

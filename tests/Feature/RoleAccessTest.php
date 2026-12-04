@@ -112,9 +112,9 @@ class RoleAccessTest extends TestCase
         $this->actAs('Clarissa Tan')->get('/request-divisi')->assertDontSee('Buat request baru');
     }
 
-    public function test_koordinator_lands_on_their_own_prokers(): void
+    public function test_koordinator_gets_a_dashboard_and_their_own_prokers(): void
     {
-        $this->actAs('Felicia Hartono')->get('/dashboard')->assertRedirect('/proker');
+        $this->actAs('Felicia Hartono')->get('/dashboard')->assertOk()->assertSee('Request tiket divisi saya')->assertDontSee('Semua proker');
 
         $this->actAs('Felicia Hartono')->get('/proker')->assertOk()
             ->assertSee('Proker saya')
@@ -188,7 +188,7 @@ class RoleAccessTest extends TestCase
     {
         $request = $this->makeRequest('Techfest UC 2026', 'Felicia Hartono', 'Valerie Susanto', 'Dokumentasi Video Teaser');
 
-        $this->actAs('Timothy Lee')->get('/dashboard')->assertRedirect('/proker');
+        $this->actAs('Timothy Lee')->get('/dashboard')->assertOk()->assertSee('Request tiket divisi saya')->assertDontSee('Semua proker');
         $this->actAs('Timothy Lee')->get('/proker')->assertOk()->assertSee('Anggota Tech')->assertSee('Techfest UC 2026');
         $this->actAs('Timothy Lee')->get('/proker/'.$this->proker('Techfest UC 2026')->id)->assertOk()->assertSee('canEdit: false', false);
         $this->actAs('Timothy Lee')->get('/proker/'.$this->proker('IMT Orientation Camp')->id)->assertForbidden();
@@ -201,10 +201,10 @@ class RoleAccessTest extends TestCase
 
     public function test_the_menu_follows_the_role(): void
     {
-        // "Oprec" and "Dokumen" are menu items only the HOD has
+        // "Dokumen" is a menu item only the HOD has; Oprec is for every member.
         $this->actAs('Clarissa Tan')->get('/proker')->assertSee('Request divisi')->assertSee('Oprec')->assertSee('Dokumen');
-        $this->actAs('Felicia Hartono')->get('/proker')->assertSee('Request divisi')->assertSee('Proker saya')->assertDontSee('Oprec');
-        $this->actAs('Timothy Lee')->get('/proker')->assertSee('Proker saya')->assertDontSee('Request divisi')->assertDontSee('Oprec');
+        $this->actAs('Felicia Hartono')->get('/proker')->assertSee('Request divisi')->assertSee('Proker saya')->assertSee('Oprec')->assertDontSee('Dokumen');
+        $this->actAs('Timothy Lee')->get('/proker')->assertSee('Proker saya')->assertSee('Akun saya')->assertDontSee('Request divisi')->assertDontSee('Dokumen');
     }
 
     public function test_a_forbidden_page_explains_itself_and_points_home(): void

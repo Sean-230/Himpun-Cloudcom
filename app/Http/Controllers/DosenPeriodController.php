@@ -70,7 +70,7 @@ class DosenPeriodController extends Controller
 
         $prokers = Proker::where('organisation_id', $org->id)
             ->where('term_id', $term->id)
-            ->with(['divisions.jobdescs', 'assignments.membership.user'])
+            ->with(['divisions.jobdescs', 'assignments.membership.user', 'budgetEntries'])
             ->orderBy('starts_on')
             ->orderBy('id')
             ->get();
@@ -128,6 +128,22 @@ class DosenPeriodController extends Controller
             }
 
             if ($source) {
+                // Extra titles without a division; the six defaults above are not repeated.
+                $defaults = array_map('mb_strtolower', Jobdesc::DEFAULT_HOD_TITLES);
+                $extras = Jobdesc::where('term_id', $source->id)->whereNull('division_id')->orderBy('id')->get()
+                    ->reject(fn (Jobdesc $job) => in_array(mb_strtolower($job->title), $defaults, true));
+
+                foreach ($extras as $job) {
+                    Jobdesc::create([
+                        'organisation_id' => $org->id,
+                        'term_id' => $term->id,
+                        'division_id' => null,
+                        'title' => $job->title,
+                        'description' => $job->description,
+                        'level' => $job->level,
+                    ]);
+                }
+
                 foreach ($source->divisions()->with('jobdescs')->get() as $division) {
                     $copy = Division::create([
                         'organisation_id' => $org->id,
@@ -353,6 +369,11 @@ class DosenPeriodController extends Controller
 
         if ($membership->prokerAssignments()->exists()) {
             return back()->withErrors(['membership' => 'Anggota ini punya penugasan proker di periode '.$term->name.', jadi tidak bisa dilepas.']);
+        }
+
+        // Without any membership the account cannot be listed, carried over or added again.
+        if (! Membership::where('user_id', $membership->user_id)->where('organisation_id', $org->id)->whereKeyNot($membership->id)->exists()) {
+            return back()->withErrors(['membership' => 'Ini satu-satunya periode mahasiswa ini. Kalau salah input, hapus akunnya lewat Daftar Mahasiswa.']);
         }
 
         $membership->delete();

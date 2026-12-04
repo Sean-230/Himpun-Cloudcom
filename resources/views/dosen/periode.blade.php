@@ -2,6 +2,7 @@
 @section('title', 'Detail periode '.$term->name.' — Himpun')
 
 @php
+    use App\Models\BudgetEntry;
     use App\Models\DivisionRequest;
     use App\Models\ProkerAssignment;
 
@@ -57,6 +58,9 @@
             </summary>
 
             <p class="mt-4 text-[13px]">Ketupel: {{ $names($role(ProkerAssignment::ROLE_KETUPEL)) }}</p>
+            <p class="mt-1 text-[13px]">HOD Proker: {{ $names($role(ProkerAssignment::ROLE_HOD)) }}</p>
+            @php $budget = BudgetEntry::totals($proker->budgetEntries); @endphp
+            <p class="mt-1 text-[13px]">Anggaran: rencana {{ BudgetEntry::rupiah($budget['rencana']) }} · realisasi {{ BudgetEntry::rupiah($budget['realisasi']) }} · pemasukan {{ BudgetEntry::rupiah($budget['pemasukan']) }} · sisa kas {{ BudgetEntry::rupiah($budget['sisa']) }}</p>
 
             <h2 class="mt-4 text-sm font-semibold">Panitia dan jobdesc per divisi</h2>
             @forelse ($proker->divisions as $division)

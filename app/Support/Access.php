@@ -87,7 +87,7 @@ class Access
     {
         return match ($me['role']) {
             'dosen' => 'dosen.index',
-            'hod' => 'dashboard',
+            'hod', 'koor', 'anggota' => 'dashboard',
             default => 'proker.index',
         };
     }

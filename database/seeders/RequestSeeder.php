@@ -44,7 +44,7 @@ class RequestSeeder extends Seeder
             'People Relation',
             'Marketing',
             'PDD Dokum',
-            'PDD Desain',
+            'PDD Design',
         ];
 
         $prokerDivisions = [];
@@ -62,7 +62,7 @@ class RequestSeeder extends Seeder
             'Evelyn Kusnadi' => 'People Relation',
             'Clarissa Putri' => 'Marketing',
             'Valerie Susanto' => 'PDD Dokum',
-            'Bella Wirawan' => 'PDD Desain',
+            'Bella Wirawan' => 'PDD Design',
         ];
 
         foreach ($mapping as $userName => $divName) {
@@ -80,13 +80,12 @@ class RequestSeeder extends Seeder
         }
 
         // Create initial dummy request
-        DivisionRequest::create([
-            'proker_id' => $proker->id,
+        // firstOrCreate: a rerun must not add a second copy.
+        DivisionRequest::firstOrCreate(['proker_id' => $proker->id, 'title' => 'Request Landing Page'], [
             'from_proker_division_id' => $prokerDivisions['Event']->id,
             'to_proker_division_id' => $prokerDivisions['Tech']->id,
             'from_user_id' => User::where('name', 'Felicia Hartono')->first()->id,
             'to_user_id' => User::where('name', 'Andreas Gunawan')->first()->id,
-            'title' => 'Request Landing Page',
             'note' => 'Butuh landing page untuk registrasi peserta.',
             'due_on' => now()->addWeeks(2),
             'status' => DivisionRequest::STATUS_MENUNGGU,

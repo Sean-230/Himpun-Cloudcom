@@ -105,6 +105,15 @@ class ProkerWriteController extends Controller
                 ]);
             }
 
+            if (! empty($validated['hod_membership_id'])) {
+                ProkerAssignment::create([
+                    'proker_id' => $proker->id,
+                    'membership_id' => (int) $validated['hod_membership_id'],
+                    'role' => ProkerAssignment::ROLE_HOD,
+                    'reports_to_id' => $ketupelAssignment?->id,
+                ]);
+            }
+
             foreach ($validated['divisions'] as $divData) {
                 $prokerDivision = ProkerDivision::create([
                     'proker_id' => $proker->id,

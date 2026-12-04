@@ -11,21 +11,33 @@
     // Pending requests addressed to the logged-in user (0 for guests).
     $pendingReqCount = \App\Models\DivisionRequest::pendingCountFor($me);
 
+    // A Ketupel or Koordinator sees Anggaran too, whatever their standing role is.
+    $budgetRoles = ['hod'];
+    if (in_array($me['role'], ['koor', 'anggota'], true) && \App\Support\ProkerAccess::budgetProkers($me)->exists()) {
+        $budgetRoles[] = $me['role'];
+    }
+
+    $internshipLabel = $me['role'] === 'hod' ? (\App\Models\Term::with('organisation')->where('is_active', true)->first()?->organisation->internshipName() ?? 'Internship') : 'Internship';
+
     // [label, icon, href, count, roles allowed to see it]
     $nav = collect([
         ['Periode', 'grid', route('dosen.index'), null, ['dosen']],
         ['Ringkasan', 'home', route('dashboard'), null, ['hod']],
+        ['Dashboard', 'home', route('dashboard'), null, ['koor', 'anggota']],
+        ['Timeline', 'calendar', route('timeline.index'), null, ['hod', 'koor', 'anggota', 'dosen']],
+        ['To-do', 'check', route('tasks.index'), null, ['hod', 'koor', 'anggota']],
         ['Proker', 'flag', route('proker.index'), null, ['hod']],
         ['Proker saya', 'flag', route('proker.index'), null, ['koor', 'anggota']],
         ['Anggota', 'users', route('members.index'), null, ['hod']],
         ['Divisi & jobdesc', 'grid', route('divisions.index'), null, ['hod']],
         ['Request divisi', 'megaphone', route('request.index'), $pendingReqCount ?: null, ['hod', 'koor']],
-        ['Persetujuan', 'check', '#', 5, ['hod']],
-        ['Anggaran', 'wallet', '#', null, ['hod']],
-        ['Oprec', 'megaphone', '#', null, ['hod']],
-        ['Pulse', 'sparkle', '#', null, ['hod']],
+        ['Persetujuan', 'check', '#', null, ['hod']],
+        ['Anggaran', 'wallet', route('budget.index'), null, $budgetRoles],
+        ['Oprec', 'megaphone', route('oprec.index'), null, ['hod', 'koor', 'anggota']],
+        [$internshipLabel, 'sparkle', route('internship.index'), null, ['hod']],
         ['Dokumen', 'file', '#', null, ['hod']],
         ['Pengaturan', 'sliders', '#', null, ['hod']],
+        ['Akun saya', 'users', route('account.show'), null, ['hod', 'koor', 'anggota', 'dosen']],
     ])->filter(fn ($item) => in_array($me['role'], $item[4], true))->values()->all();
 @endphp
 <body class="bg-frame font-sans text-sm text-ink antialiased">
@@ -71,9 +83,9 @@
             </label>
             <div class="ml-auto flex items-center gap-3">
                 @auth
-                    <span class="hidden text-[13px] text-muted sm:inline">
+                    <a href="{{ route('account.show') }}" class="hidden text-[13px] text-muted hover:text-ink sm:inline">
                         {{ $me['name'] }} <span class="text-xs">({{ $me['label'] }})</span>
-                    </span>
+                    </a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" class="h-8 rounded-lg bg-white/70 px-2.5 text-[13px] font-medium text-ink ring-1 ring-line hover:bg-white">

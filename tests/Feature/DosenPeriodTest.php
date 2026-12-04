@@ -196,8 +196,11 @@ class DosenPeriodTest extends TestCase
         $this->assertSame(1, Term::where('organisation_id', $this->org->id)->count());
     }
 
-    public function test_create_period_copies_divisions_and_division_jobdescs_only(): void
+    public function test_create_period_copies_divisions_and_titles(): void
     {
+        $this->makeJobdesc($this->org, $this->term, null, 'Treasurer', 'hod');
+        $this->makeJobdesc($this->org, $this->term, null, 'president', 'staff');
+
         $this->dosen()->post('/dosen/periode', [
             'name' => '26/27',
             'starts_on' => '2026-08-01',
@@ -211,7 +214,8 @@ class DosenPeriodTest extends TestCase
         $this->assertSame('Tech', $copiedDivision->name);
         $this->assertNotSame($this->division->id, $copiedDivision->id);
         $this->assertSame(['Staff Tech'], $copiedDivision->jobdescs()->pluck('title')->all());
-        $this->assertSame(6, $new->jobdescs()->whereNull('division_id')->count());
+        // Six defaults plus the extra title; a title that repeats a default is not doubled.
+        $this->assertSame([...Jobdesc::DEFAULT_HOD_TITLES, 'Treasurer'], $new->jobdescs()->whereNull('division_id')->orderBy('id')->pluck('title')->all());
     }
 
     public function test_create_period_cannot_copy_from_another_organisation(): void
@@ -460,11 +464,23 @@ class DosenPeriodTest extends TestCase
     {
         $student = $this->preRegistered();
         $membership = $this->member($student, $this->org, $this->term, $this->division, $this->staff);
+        $earlier = Term::create(['organisation_id' => $this->org->id, 'name' => '20/21', 'starts_on' => '2020-08-01', 'ends_on' => '2021-07-31']);
+        $this->member($student, $this->org, $earlier);
 
         $this->dosen()->delete("/dosen/periode/{$this->term->id}/keanggotaan/{$membership->id}")->assertSessionHasNoErrors();
 
         $this->assertDatabaseMissing('memberships', ['id' => $membership->id]);
         $this->assertDatabaseHas('users', ['id' => $student->id]);
+    }
+
+    public function test_remove_membership_refused_when_it_is_the_only_one(): void
+    {
+        $student = $this->preRegistered();
+        $membership = $this->member($student, $this->org, $this->term, $this->division, $this->staff);
+
+        $this->dosen()->delete("/dosen/periode/{$this->term->id}/keanggotaan/{$membership->id}")->assertSessionHasErrors('membership');
+
+        $this->assertDatabaseHas('memberships', ['id' => $membership->id]);
     }
 
     public function test_remove_membership_refused_when_it_has_proker_assignments(): void

@@ -2,13 +2,16 @@
 // a division can be switched on with nobody assigned yet.
 import { addDays, fmtShort, targetLabel } from './dates.js';
 
+// Single-holder roles outside the divisions: form key -> label.
+const LEADS = { ketupel: 'Ketupel', hod: 'HOD Proker' };
+
 let jobdescId = 0;
 const withIds = (list = []) => list.map((j) => ({ id: ++jobdescId, title: j.title, h: j.h }));
 
 export default (members, divisionDefs) => ({
     members,
     divisions: divisionDefs.map((d) => ({ ...d, on: false, koor: [], anggota: [], jobdesc: withIds(d.jobdesc) })),
-    form: { name: '', type: 'new', previous: '', hariH: '', lokasi: '', ketupel: '' },
+    form: { name: '', type: 'new', previous: '', hariH: '', lokasi: '', ketupel: '', hod: '' },
     custom: '',
     done: false,
     tried: false,
@@ -24,15 +27,10 @@ export default (members, divisionDefs) => ({
     get today() {
         return new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in local time
     },
-    get ketupelId() {
-        return this.form.ketupel ? Number(this.form.ketupel) : null;
-    },
-
-    // One person, one role in a proker: Ketupel, or a single koordinator/anggota slot.
+    // One person, one role in a proker: Ketupel, HOD Proker, or a single koordinator/anggota slot.
     // (Across different prokers a person may still hold several roles.)
     holds(id) {
-        const roles = [];
-        if (id === this.ketupelId) roles.push('Ketupel');
+        const roles = Object.entries(LEADS).filter(([key]) => Number(this.form[key]) === id).map(([, label]) => label);
         for (const d of this.active) {
             if (d.koor.includes(id)) roles.push(`koordinator ${d.name}`);
             if (d.anggota.includes(id)) roles.push(`anggota ${d.name}`);
@@ -57,7 +55,7 @@ export default (members, divisionDefs) => ({
         for (const m of this.members) {
             const held = this.holds(m.id);
             if (held.length < 2) continue;
-            const key = held.includes('Ketupel') ? 'ketupel' : 'people';
+            const key = Object.keys(LEADS).find((k) => held.includes(LEADS[k])) ?? 'people';
             e[key] ??= `${m.name} memegang lebih dari satu peran (${held.join(', ')}). Satu orang hanya boleh satu peran di satu proker.`;
         }
         return e;
@@ -78,12 +76,14 @@ export default (members, divisionDefs) => ({
         return this.members.filter((m) => !div[list].includes(m.id));
     },
     // Give a person exactly one role: take them out of every other role in this proker and say so.
-    // target is 'ketupel' or { div, list }.
+    // target is 'ketupel', 'hod' or { div, list }.
     move(id, target) {
         const from = [];
-        if (target !== 'ketupel' && this.ketupelId === id) {
-            this.form.ketupel = '';
-            from.push('Ketupel');
+        for (const [key, label] of Object.entries(LEADS)) {
+            if (target !== key && Number(this.form[key]) === id) {
+                this.form[key] = '';
+                from.push(label);
+            }
         }
         for (const d of this.divisions) {
             for (const list of ['koor', 'anggota']) {
@@ -95,12 +95,12 @@ export default (members, divisionDefs) => ({
             }
         }
         const role = (list, d) => `${list === 'koor' ? 'koordinator' : 'anggota'} ${d.name}`;
-        const to = target === 'ketupel' ? 'Ketupel' : role(target.list, target.div);
+        const to = LEADS[target] ?? role(target.list, target.div);
         const key = typeof target === 'string' ? target : target.div.name;
         this.notice = from.length ? { key, msg: `${this.person(id).name} dipindah dari ${from.join(' dan ')} ke ${to}.` } : null;
     },
     claim(kind) {
-        if (this.ketupelId) this.move(this.ketupelId, kind);
+        if (this.form[kind]) this.move(Number(this.form[kind]), kind);
     },
     noticeAt(key) {
         return this.notice?.key === key ? this.notice.msg : '';

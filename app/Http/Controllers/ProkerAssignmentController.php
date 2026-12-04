@@ -8,6 +8,7 @@ use App\Support\Access;
 use App\Support\ProkerAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -58,6 +59,36 @@ class ProkerAssignmentController extends Controller
         }
 
         return response()->json(['message' => 'Assignments saved successfully']);
+    }
+
+    /** Appoint, replace or clear the proker's HOD Proker. Student Union HOD only (route middleware). */
+    public function setHod(Request $request, Proker $proker): RedirectResponse
+    {
+        $id = $request->validate([
+            'membership_id' => ['nullable', 'integer', Rule::exists('memberships', 'id')
+                ->where('organisation_id', $proker->organisation_id)
+                ->where('term_id', $proker->term_id)
+                ->where('status', 'active')],
+        ])['membership_id'] ?? null;
+
+        if ($id && $proker->assignments()->where('membership_id', $id)->where('role', '!=', ProkerAssignment::ROLE_HOD)->exists()) {
+            throw ValidationException::withMessages(['membership_id' => 'Orang ini sudah punya peran lain di proker ini.']);
+        }
+
+        DB::transaction(function () use ($proker, $id) {
+            $proker->assignments()->where('role', ProkerAssignment::ROLE_HOD)->delete();
+
+            if ($id) {
+                ProkerAssignment::create([
+                    'proker_id' => $proker->id,
+                    'membership_id' => $id,
+                    'role' => ProkerAssignment::ROLE_HOD,
+                    'reports_to_id' => $proker->assignments()->where('role', ProkerAssignment::ROLE_KETUPEL)->value('id'),
+                ]);
+            }
+        });
+
+        return back()->with('success', $id ? 'HOD Proker disimpan.' : 'HOD Proker dikosongkan.');
     }
 
     private function replaceAssignments(Proker $proker, array $validated): void
