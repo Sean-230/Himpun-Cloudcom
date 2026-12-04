@@ -81,7 +81,7 @@ class ProkerSummaryTest extends TestCase
         $this->proker->update(['status' => ProkerStatus::Selesai]);
         BudgetEntry::create(['proker_id' => $this->proker->id, 'kind' => 'actual', 'type' => 'expense', 'category' => 'Venue', 'amount' => 7654321, 'status' => 'approved']);
         $sent = fn (bool $budget) => Http::assertSent(fn ($r) => str_contains($r['systemInstruction']['parts'][0]['text'], 'mengevaluasi')
-            && str_contains($r['contents'][0]['parts'][0]['text'], 'To-do selesai') && str_contains($r['contents'][0]['parts'][0]['text'], '7654321') === $budget);
+            && str_contains($r['contents'][0]['parts'][0]['text'], 'To-do selesai') && str_contains($r['contents'][0]['parts'][0]['text'], 'Rp 7.654.321') === $budget);
 
         $this->summarise()->assertSessionHas('ai_summary');
         $sent(true);

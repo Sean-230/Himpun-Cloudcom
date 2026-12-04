@@ -103,7 +103,7 @@ class ArchiveTest extends TestCase
         ])]);
 
         $this->as('Clarissa Tan')->post('/berkas/periode/'.$this->proker->term_id.'/rangkuman')->assertSessionHas('ai_summary', 'Periode ini baik.');
-        Http::assertSent(fn ($r) => str_contains($r->body(), 'Company Visit') && str_contains($r->body(), '16350000')
+        Http::assertSent(fn ($r) => str_contains($r->body(), 'Company Visit') && str_contains($r->body(), '16.350.000')
             && User::pluck('name')->every(fn ($n) => ! str_contains($r->body(), $n)));
 
         $this->as('Felicia Hartono')->post('/berkas/periode/'.$this->proker->term_id.'/rangkuman')->assertForbidden();
