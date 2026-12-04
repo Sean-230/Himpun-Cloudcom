@@ -45,7 +45,10 @@ class DemoSeederTest extends TestCase
         foreach ($first as $table => $count) {
             $this->assertGreaterThan(0, $count, "{$table} is empty");
         }
-        $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        // PostgreSQL always enforces foreign keys, so only SQLite needs the explicit check.
+        if (DB::getDriverName() === 'sqlite') {
+            $this->assertSame([], DB::select('PRAGMA foreign_key_check'));
+        }
 
         $this->assertEqualsCanonicalizing(['Hackfest', 'NPLC', 'Red Carpet Night', 'Camjur'], Proker::where('term_id', $active->id)->pluck('name')->all());
         $this->assertModelExists($kept);
